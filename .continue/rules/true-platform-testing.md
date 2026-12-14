@@ -1,6 +1,6 @@
 ---
 name: Katalon True Platform Testing
-description: "Routes Katalon True Platform (formerly TestOps) testing requests to the focused skill that owns the next step, and chains skills for a request such as requirement to cases to run to ship call. Use when one request spans several lifecycle stages, no skill is named, or the asker wants orienting first. Not for a request that names one task, such as create-test-cases or execute-test. For the manual tester, automation tester, test lead, and test manager."
+description: "Routes Katalon True Platform (formerly TestOps) testing requests to the skill that owns the next step, and chains skills, for example requirement to cases to run to ship call. Use when a request spans several lifecycle stages, names no skill, or the asker wants orienting first. Not for a request that names one task, such as create-test-cases or execute-test. For the manual tester, automation tester, test lead, and test manager."
 alwaysApply: false
 ---
 
@@ -25,10 +25,10 @@ Ask who is in front of you before you ask which stage they are in.
 
 | Role | Comes here to | Starts at | Then |
 |---|---|---|---|
-| Manual tester | turn a written requirement into cases and run them | `create-test-cases` | `execute-test`, `analyze-failures` |
+| Manual tester | turn a written requirement into cases and run them | `create-test-cases` | `execute-test`, `analyze-failures`, `verify-fix` |
 | Automation tester | turn cases into code, run it, and send the results to the platform | `test-case-to-playwright` | `playwright-execute`, `upload-report`, `test-maintenance` |
-| Test lead | scope the cycle, judge readiness, keep the suite healthy | `test-plan` | `test-review`, `test-management`, `release-analyze` |
-| Test manager | read coverage and risk, and call ship | `release-analyze` | `test-review`, `test-management`, `test-reporting` |
+| Test lead | scope the cycle, judge readiness, keep the suite healthy | `test-plan` | `test-review`, `test-management`, `release-analyze`, `release-signoff` |
+| Test manager | read coverage and risk, and call ship | `release-analyze` | `test-review`, `test-management`, `test-reporting`, `release-signoff` |
 
 "QA engineer" fits two roles. Ask which one. `get-started` and `platform-setup` fit every role. Run them first when the MCP is not connected or no default project is chosen. The synonyms for each role and the full intent-to-skill map are in `references/lifecycle-map.md`.
 
@@ -41,7 +41,7 @@ Ask who is in front of you before you ask which stage they are in.
 | 3 Manage | `test-management` | organize inventory, trace requirements |
 | 4 Review | `test-review` | verdict on coverage and quality before the pipeline |
 | 5 Execute | `test-environments`, `execute-test`, `playwright-execute`, `upload-report` | app, browser, device, or tunnel setup first, then manual, Run with AI, automated, Playwright, report upload |
-| 6 Analyze | `analyze-failures`, `release-analyze`, `test-reporting` | failure triage and defects, ship call, stakeholder summary |
+| 6 Analyze | `analyze-failures`, `release-analyze`, `test-reporting`, `verify-fix`, `release-signoff` | failure triage and defects, ship call, stakeholder summary, fix retest, sign-off record |
 | 7 Maintain | `test-maintenance` | repair flaky or broken cases and feed gaps back to plan |
 | Setup | `get-started`, `platform-setup`, `project-memory` | first run, connection, sign-in, tunnel diagnosis, saved team conventions, Agent Rules, the Sources switch |
 
@@ -94,8 +94,7 @@ If the client cannot load another skill, open that skill's instruction file in t
 
 ## Capability Boundary
 
-State the boundary before you promise a workflow. The MCP can run both manual and automated runs, start and end a TestPak (including hosted Run with AI) with `update_test_run`, rerun an automated execution, read and edit schedules, record manual results, upload evidence, manage Test Execution - Cloud apps and tunnels, work with TrueTest sessions and journey maps, search the Knowledge Base, and read the team's Kai memory. It cannot create requirements, create a formal Test Plan entity, stop a running automated execution, look up users, or inspect the live AUT. Datasets, Agent Rule writes, and bulk Configure are web UI or Katalon AI features with no tool in production tool lists yet. A tool that is not in your tool list does not exist for you: use the web UI and say so. The full list and the quirks every skill keeps are in `references/capability-boundaries.md`. Use a browser tool or Playwright to explore the AUT.
-
+State the boundary before you promise a workflow. The MCP can run both manual and automated runs, start and end a TestPak (including hosted Run with AI) with `update_test_run`, rerun an automated execution, read and edit schedules, record manual results, upload evidence, manage Test Execution - Cloud apps and tunnels, work with TrueTest sessions and journey maps, search the Knowledge Base, and read the team's Kai memory. Since Release 2026-12-03, Run with AI creates an Agentic run, and Run with AI on browsers needs a Test Execution - Cloud licence. It cannot create requirements, create a formal Test Plan entity, stop a running automated execution, look up users, or inspect the live AUT. Datasets, Agent Rule writes, and bulk Configure are web UI or Katalon AI features with no tool in production tool lists yet. A tool that is not in your tool list does not exist for you: use the web UI and say so. The full list and the quirks every skill keeps are in `references/capability-boundaries.md`. Use a browser tool or Playwright to explore the AUT.
 
 ## References
 
@@ -120,7 +119,7 @@ _The reference material the skill points to is inlined below so this file is sel
 <!-- GENERATED from shared/references/capability-boundaries.md - edit the source -->
 # Katalon MCP Capability Boundaries
 
-Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-11-16, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
+Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-12-10, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
 
 Name tools by bare name, as written here. Clients add a prefix. Claude Code uses `mcp__<server>__<tool>`.
 
@@ -133,6 +132,7 @@ Workspace and discovery
 
 Requirements and ALM
 - `find_requirements`, `read_requirement`. Requirements are a read-only mirror of Jira or Azure DevOps.
+- The mirror can lag behind the live issue. Read `updatedAt` and say how old the synced copy is before you design from it. Since Release 2026-11-19, Katalon AI reads the live issue for synced records.
 - `find_test_cases_by_requirement`.
 - `manage_requirement_test_case_linkages` links or unlinks, many requirements to many cases, in one call.
 - `list_alm_integrations` returns the integration and connection IDs. `fetch_defects` shows the defects already linked to a result, a case, or an execution. `create_defect` files a new one.
@@ -149,6 +149,8 @@ Execution
 - `create_manual_ai_session` is the legacy launcher for a subset of cases. Prefer `update_test_run` with START and `KATALON_AI`.
 - `build_run_configuration`, `build_schedule`, `build_private_local_testing_config`.
 - `rerun_execution` reruns an automated execution.
+- Since Release 2026-12-03, Run with AI from a test case, a selection, or a suite creates an Agentic run. Reports can split runs by type, so keep AI results apart from hand-executed ones.
+- Since Release 2026-12-03, Run with AI on browsers needs a Test Execution - Cloud licence. Without one, a start from chat or the MCP is refused. Check the licence before the consent preview.
 - `list_schedule`, `read_schedule_detail`, `update_schedule_configuration`.
 
 Results and evidence
@@ -156,6 +158,14 @@ Results and evidence
 - `list_executions` (numeric TestOps IDs) and `list_execution_outputs` (TestCloud string IDs and artifact URLs).
 - `update_test_results` records a manual result or reviews an automated one.
 - `prepare_artifact_upload` and `confirm_artifact_upload` attach evidence up to 10 MiB.
+
+Run with AI evidence
+- `read_run_with_ai_evidence` returns the actions, locators, typed values, assertions, and runner reason of a finished Run with AI case. It is not in every tool list yet. Use it only if your tool list shows it. Otherwise use `read_manual_ai_session`, which gives step names and status only.
+
+Export and Azure DevOps push
+- `export_test_cases` starts a CSV or Word export task. `read_export_task` reads its status and file.
+- `list_ado_export_integrations`, `read_ado_export_options`, and `push_test_cases_to_ado` push test cases into Azure DevOps. A push needs a yes that names the cases and the integration.
+- These five tools are not in every tool list yet. Use them only if your tool list shows them. Otherwise use the web UI and say so.
 
 Quality metrics
 - `fetch_requirement_metrics`, `fetch_defect_metrics`, `fetch_test_case_metrics`, `fetch_test_configuration_metrics`.
@@ -191,6 +201,10 @@ Team memory (Kai)
 - The Manage Automated Schedule page. `list_schedule`, `read_schedule_detail`, and `update_schedule_configuration` cover schedule data. Use the UI for the page itself.
 - Report filters in the Test Results Analysis report (source, profile, and more filters). Use the UI.
 - Self-healing and Time Capsule. These are product features outside the MCP.
+- Rerun a finished Agentic run. It is a web action that creates a new Agentic run. `rerun_execution` covers automated executions only.
+- Create an Agentic schedule. Use the web form. Check `list_schedule` for Agentic schedules before you claim MCP coverage.
+- Read whether a feature turned on per organization is on. Ask the user.
+- Start a TestPak from Katalon AI chat. Since Release 2026-12-10, Katalon AI explains that an authorized MCP client can start one.
 - Create a defect without a failed test result ID and ALM integration details.
 
 ## Quirks every skill keeps
@@ -198,6 +212,7 @@ Team memory (Kai)
 - `delete_test_case` removes a case. Ask for a yes that names the case. Read back after the delete.
 - A test case name starts with a letter or digit. It accepts letters, digits, spaces, and `( ) . , _ -`. The characters `@ : /` are rejected. A `path` for a case starts with `Test Cases`. A folder path can contain `/`.
 - `create_test_case` with type AUTOMATED creates nothing. It returns guidance only.
+- Since Release 2026-11-19, `find_test_cases` returns Playwright test cases too. Filter by type when a count is for manual cases only.
 - `update_test_cases` with UPDATE_CONTENT replaces all steps. Send the complete step list and keep every Call Test Case step.
 - `manage_test_suite` rejects a suite that mixes MANUAL and AUTOMATED cases.
 - Two ID spaces both say "execution". TestOps uses a number. TestCloud uses a string. No tool converts one to the other. Never swap `list_executions` and `list_execution_outputs`. `update_test_run` takes the platform `execution_id`. It never takes `manualExecutionId` or the order number shown in the UI.
@@ -257,7 +272,7 @@ Each recipe chains several skills into one play. A recipe gives the trigger, the
 ## R5 - Cross-lane trust check (stages 5, 6)
 - **Trigger:** "do not trust the AI pass, verify it against real automation."
 - **Skills:** `execute-test` (Run with AI) and `playwright-execute` (code lane), then `analyze-failures`.
-- **Tools:** `update_test_run` (START with `KATALON_AI`), `read_manual_ai_session`, a Playwright run with `@katalon/playwright-reporter`, then `find_test_results` on both.
+- **Tools:** `update_test_run` (START with `KATALON_AI`), `read_manual_ai_session`, a Playwright run with `@katalon/playwright-reporter`, then `find_test_results` on both. The verdict audit in `analyze-failures` reads the step evidence of each AI case. `read_run_with_ai_evidence` returns actions, locators, and the runner reason, but it is not in every tool list yet. Without it, use `read_manual_ai_session`.
 - **Stop when:** every critical case's AI verdict is checked against the code lane and each disagreement is recorded.
 - **Boundary:** an AI pass that the code lane contradicts is not a pass.
 
@@ -273,6 +288,20 @@ Each recipe chains several skills into one play. A recipe gives the trigger, the
 - **Tools:** `list_truetest_auts`, `list_truetest_tracking_environments`, `search_truetest_sessions`, `get_truetest_session`, `create_truetest_test_case_from_session`. For a journey-map flow, use `create_truetest_journey_map`, `get_truetest_journey_map`, then `create_truetest_test_case_from_flow`.
 - **Stop when:** the approved cases exist and the review verdict is issued.
 - **Boundary:** generation needs the user's approval and takes 1 to 25 sessions. Mask personal data before you quote a session.
+
+## R8 - Release sign-off (stages 5, 6)
+- **Trigger:** "sign off this week's release for QE."
+- **Skills:** `release-analyze`, `execute-test` (production smoke, after consent), `release-signoff`, then `verify-fix` for scope items without evidence.
+- **Tools:** `find_iterations`, `list_executions`, `read_execution`, `find_test_results`, `fetch_defects`, `fetch_defect_metrics`.
+- **Stop when:** the record carries a status and every scope item has an evidence status.
+- **Boundary:** flag states come from the user. Posting the record to Confluence or Slack is a connector step outside the MCP. `release-signoff` reads only. The production smoke run belongs to `execute-test`.
+
+## R9 - Customer issue to verified fix (stages 2, 5, 6)
+- **Trigger:** "support says this is fixed, prove it."
+- **Skills:** `verify-fix`, then `analyze-failures` when the retest fails.
+- **Tools:** `fetch_defects`, `find_test_results`, `create_test_case`, `create_test_run`, `update_test_run`, `read_manual_ai_session`.
+- **Stop when:** the verification note names the environment, the run, and what the retest did not cover.
+- **Boundary:** merged is not deployed, so ask which environment holds the fix. The MCP cannot move the Jira or Azure DevOps ticket. Mask personal data from the customer report.
 
 ## Composition rule
 
@@ -326,11 +355,15 @@ Seven stages, each with its skill and its MCP tools. Read this when you route a 
                  confirm_artifact_upload, build_schedule, list_executions, read_execution,
                  find_test_results
 
-6 ANALYZE ...... analyze-failures + release-analyze  (+ test-reporting)
+6 ANALYZE ...... analyze-failures + release-analyze  (+ test-reporting, verify-fix, release-signoff)
                  find_test_results, list_execution_outputs, fetch_defect_metrics,
                  fetch_test_case_metrics, fetch_test_stability_metrics,
                  fetch_test_configuration_metrics, fetch_requirement_metrics,
                  rerun_execution, fetch_defects, list_alm_integrations, create_defect
+                 verify-fix: fetch_defects, find_test_results, create_test_case,
+                 create_test_run, update_test_run, read_manual_ai_session
+                 release-signoff: find_iterations, list_executions, read_execution,
+                 find_test_results, fetch_defects, fetch_defect_metrics
 
 7 MAINTAIN ..... test-maintenance
                  fetch_test_stability_metrics, find_test_results, read_execution,
@@ -361,10 +394,10 @@ Four roles. The synonyms are prose only. They help someone who uses the industry
 
 | Role | Also called | Comes here to | Starts at | Then |
 |---|---|---|---|---|
-| Manual tester | QA analyst, test analyst, QA engineer | turn a written requirement into cases and run them | `create-test-cases` | `execute-test`, `analyze-failures` |
+| Manual tester | QA analyst, test analyst, QA engineer | turn a written requirement into cases and run them | `create-test-cases` | `execute-test`, `analyze-failures`, `verify-fix` |
 | Automation tester | SDET, automation engineer, QA engineer | turn cases into code, run it, and send the results to the platform | `test-case-to-playwright` | `playwright-execute`, `upload-report`, `test-maintenance` |
-| Test lead | QA lead, QE lead, test coordinator | scope the cycle, judge readiness, keep the suite healthy | `test-plan` | `test-review`, `test-management`, `release-analyze` |
-| Test manager | QA manager, QE manager, head of quality | read coverage and risk, and call ship | `release-analyze` | `test-review`, `test-management`, `test-reporting` |
+| Test lead | QA lead, QE lead, test coordinator | scope the cycle, judge readiness, keep the suite healthy | `test-plan` | `test-review`, `test-management`, `release-analyze`, `release-signoff` |
+| Test manager | QA manager, QE manager, head of quality | read coverage and risk, and call ship | `release-analyze` | `test-review`, `test-management`, `test-reporting`, `release-signoff` |
 
 A skill sits in this table when a request in role terms, naming no skill, should land there first. Everything else comes by handoff. "QA engineer" maps to two roles on purpose. Resolve it with one question. Never guess.
 
@@ -391,6 +424,7 @@ When no skill owns a row, route to the fallback and state the boundary out loud.
 | How many testers, how long, for this release | `test-estimation` | none |
 | Which product areas carry the most risk this quarter | `test-plan` | per-cycle ranking only. No portfolio skill exists |
 | Organize our test cases, they are a mess | `test-management` | none |
+| Export test cases or push them to Azure DevOps | `test-management` | the export tools are not in every tool list yet. A push needs a yes |
 | Which requirements have no coverage | `test-management` | none |
 | Is this suite good enough for the pipeline | `test-review` | none |
 | Run these cases and tell me what broke | `execute-test` | none |
@@ -407,7 +441,7 @@ When no skill owns a row, route to the fallback and state the boundary out loud.
 | Add a team rule, or ask why the agent ignored a rule | `project-memory` | a project admin sets Agent Rules in the web UI. New rules get an automatic tag. This skill cannot create one |
 | Review proposed rules or memories | `project-memory` | the Needs your review list holds them in the web UI. Accept all and Dismiss all live there |
 | Katalon AI seems to ignore our memory | `project-memory` | the Sources switch can turn Project memory off for one chat. An empty read can mean that |
-| Custom Instructions are going away | `project-memory` | they end 2026-11-20. Active personal ones moved to proposed Agent Rules. Project-scope ones did not move |
+| Custom Instructions are going away | `project-memory` | retirement rolls out per account. Until it reaches an account, custom instructions keep working. Active personal ones arrive as proposed Agent Rules. Project-scope ones did not move |
 | Turn TC-1042 into a Playwright spec | `test-case-to-playwright` | none |
 | Turn TC-1042 into a Katalon Studio test | `test-case-to-katalon-studio` | none |
 | Get my Playwright run into the platform | `playwright-execute` | none |
@@ -415,12 +449,20 @@ When no skill owns a row, route to the fallback and state the boundary out loud.
 | Turn this manual case into a Cypress spec | `test-case-to-playwright` as the pattern, `upload-report` through a JUnit reporter | no Cypress skill exists |
 | Turn this manual case into a Selenium test | `upload-report`, JUnit XML path only | no Selenium skill exists |
 | Wire this into CI | `playwright-execute` and `upload-report` | both expose commands CI can run. No CI setup skill exists |
+| Turn this passed AI session into automation | `test-case-to-playwright` or `test-case-to-katalon-studio` | Hand off to automation is turned on per organization and has no QE pass yet |
 | This run failed, is it us or the app | `analyze-failures` | none |
+| Did the AI runner grade this right | `analyze-failures` | verdict audit. Check the verdict against the step evidence before you trust it |
 | File the bugs for these failures | `analyze-failures` | needs a failed result ID and an ALM integration |
 | Rerun the failed execution | `analyze-failures` | only an automated execution reruns. A TestPak restarts with `update_test_run` |
 | Our suite is flaky | `test-maintenance` | none |
 | Which tests went flaky this month | `test-maintenance` | none |
+| Which tests got slower | `test-maintenance` | none |
 | Can we ship 3.2 | `release-analyze` | none |
+| Sign off this release for QE, staging and production | `release-signoff` | flag states come from the user. Posting to Confluence or Slack is outside the MCP |
+| Which release items have no QE evidence | `test-plan` before the cycle, `release-signoff` after it | none |
+| The fix for CEL-231 shipped, prove it works | `verify-fix` | the MCP cannot move the Jira or Azure DevOps ticket. Merged is not deployed: ask where the fix runs |
+| A customer reported a bug, reproduce it | `verify-fix` | mask personal data before you quote the report |
+| Do the whole release-readiness flow in one Katalon AI chat | `true-platform-testing` | since Release 2026-11-19 Katalon AI runs on a new agent framework and chains steps in one chat. A large list first returns a preview with a total, so ask for the full list before you count |
 | I need a status deck for the steering committee | `test-reporting` | none |
 | Trend escaped defects across the last four releases | `test-reporting` | the MCP keeps no history. Trends need period snapshots |
 | What should we change about how we test | `test-maintenance` | asset-level gap list only. No retrospective skill exists |
@@ -430,7 +472,7 @@ When no skill owns a row, route to the fallback and state the boundary out loud.
 
 # MCP tool index
 
-Every tool on the live Katalon True Platform MCP server, grouped by area. The server exposed 74 tools when last captured live, on 2026-10-20. This page was reviewed against release notes on 2026-11-16 and a live re-capture is pending. Parameters are in each tool's own schema. This page lists the job of each tool and the rule that most often goes wrong.
+Every tool on the live Katalon True Platform MCP server, grouped by area. The server exposed 74 tools when last captured live, on 2026-10-20. This page was reviewed against release notes through 2026-12-10 and a live re-capture is pending. Parameters are in each tool's own schema. This page lists the job of each tool and the rule that most often goes wrong.
 
 Class: R reads or builds a payload. W writes. C needs confirmation because it uses Test Execution - Cloud minutes, launches a hosted browser, queues generation, or reaches Jira or Azure DevOps. D is destructive and needs an explicit yes that names the target. Stage: 1 plan, 2 design, 3 manage, 4 review, 5 execute, 6 analyze, 7 maintain.
 
@@ -563,6 +605,13 @@ These names are not in every tool list yet. Use one only if your tool list shows
 | `update_run_iteration` | W | Set a verdict, mark, or defect on one or many iterations. Not in every tool list yet. | 5, 6 |
 | `create_truetest_journey_map_gap_analysis` | W, C | Start a gap analysis between two journey maps. Needs approval. It uses compute and sends emails. Owner skill: `truetest-journeys`. Not in every tool list yet. | 2 |
 | `get_truetest_journey_map_gap_analysis` | R | Read a gap analysis. Not in every tool list yet. | 2 |
+| `read_run_with_ai_evidence` | R | The actions, locators, typed values, assertions, and runner reason of a finished Run with AI case. Owner skill: `analyze-failures`. Not in every tool list yet. | 5, 6 |
+| `list_run_with_ai_environments` | R | The Run with AI environments the organization allows. It may be a Katalon AI tool only. Owner skill: `execute-test`. Not in every tool list yet. | 5 |
+| `export_test_cases` | W | Start a CSV or Word export task for test cases. Owner skill: `test-management`. Not in every tool list yet. | 3 |
+| `read_export_task` | R | The status and file of an export task. Not in every tool list yet. | 3 |
+| `list_ado_export_integrations` | R | The Azure DevOps integrations a push can target. Not in every tool list yet. | 3 |
+| `read_ado_export_options` | R | The options for an Azure DevOps push. Not in every tool list yet. | 3 |
+| `push_test_cases_to_ado` | W, C | Push test cases into Azure DevOps after a yes. Not in every tool list yet. | 3 |
 
 ## Team memory (Kai)
 
@@ -615,6 +664,10 @@ Execute: `Run this suite with AI and report pass, fail, and blocked.`
 Analyze: `Triage execution 8842: product bug, flaky, or environment, and what to file.`
 Release: `Is release 3.2 ready to ship based on the quality data?`
 Maintain: `Which cases went flaky this month, and repair or regenerate?`
+Sign-off: `Build the QE sign-off record for this release: staging regression, production smoke, gated items, and known issues.`
+Sign-off gaps: `Which items in this week's release have no QE evidence yet, and what status does the record get?`
+Verify a fix: `Verify that the fix for defect CEL-231 works on staging and write the verification note.`
+Customer repro: `Support says the reported checkout bug is fixed in the last release. Reproduce it on staging and prove the fix.`
 Cross-verify: `Run this critical suite with AI and with Playwright, then reconcile any disagreement.`
 Full chain: `Analyze CEL-6, design and import cases, build a suite, run with AI, and tell me if we can ship.`
 
@@ -634,7 +687,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -664,6 +717,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

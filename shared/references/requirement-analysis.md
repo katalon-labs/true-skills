@@ -27,7 +27,9 @@ Produce:
 ## Katalon Requirement Handling
 
 - Use `find_requirements` to search synced Jira or Azure DevOps requirements.
-- Use `read_requirement` for one requirement by source key or internal ID. Read `customFields` before you call a requirement thin. Acceptance criteria and steps to reproduce often live there, not in the description.
+- Use `read_requirement` for one requirement by source key or internal ID. Read `customFields` before you call a requirement thin. Acceptance criteria and steps to reproduce often live there and are missing from the description.
+- A requirement synced from Jira or Azure DevOps is a mirror that can lag. Read its `updatedAt` and say how old the synced copy is before you design from it. Since Release 2026-11-19 Katalon AI reads the live issue for synced records. The MCP returns the synced copy.
+- For Azure DevOps, acceptance criteria reach the platform only when an admin maps Acceptance Criteria in Configure Azure DevOps Integration, Requirement Fields Mapping (Release 2026-12-03). If `customFields` lacks them, ask the admin to map the field.
 - Use `find_test_cases_by_requirement` to see existing coverage. Pass exactly one of `requirement_id`, `key`, or `requirement_external_id`. Zero or several identifiers return a validation error.
 - Use `search` for domain context. Set `types` to `["requirement"]` for requirements. Leave `include_documents` on to include uploaded specification documents. A requirement hit is context. It is no coverage link.
 - Use `manage_requirement_test_case_linkages` with `action` set to `link` after the cases exist.

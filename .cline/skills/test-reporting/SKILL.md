@@ -1,10 +1,10 @@
 ---
 name: test-reporting
-description: Writes quality reports for stakeholders outside QA from Katalon True Platform (formerly TestOps) data. It picks at most five metrics that answer the question asked, trends them across sprints or releases, and ends with a named ask. Use when someone presents quality at a steering committee, exec review, or quality business review. Not for the ship call on one release (release-analyze) or a pre-pipeline verdict (test-review). For the test manager and the test lead.
+description: Writes quality reports for stakeholders outside QA from Katalon True Platform (formerly TestOps) data. It picks at most five metrics that answer the question, trends them across sprints or releases, and ends with a named ask. Use when quality goes to a steering committee, exec review, or quality business review. Not for the ship call on one release (release-analyze) or a pre-pipeline verdict (test-review). For the test manager and the test lead.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access. Snapshots need write access to a workspace folder.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -16,8 +16,10 @@ Use this skill when someone outside QA asks about quality and the answer must su
 
 Tool names are bare. Your client may add a prefix (Claude Code: `mcp__<server>__<tool>`).
 
-- **Available, with dates in the record.** `find_test_results`, `list_executions`, and `read_execution` return execution records. Use them for pass rate, failure counts, and run counts per period. `find_test_results` takes a COMMON filter whose `query.where` reaches `startTime`, `executionId`, `testSuiteId`, `testCaseId`, and `status`. Its EXECUTION filter walks one run's jobs. `find_iterations` gives the period spine. `list_executions` defaults to the last 24 hours, so set both `start_time` and `end_time` from the real current date for each period.
+- **Available, with dates in the record.** `find_test_results`, `list_executions`, and `read_execution` return execution records. Use them for pass rate, failure counts, and run counts per period. `find_test_results` takes a COMMON filter whose `query.where` reaches `startTime`, `executionId`, `testSuiteId`, `testCaseId`, and `status`. Its EXECUTION filter walks one run's jobs. `find_iterations` gives the period spine. `list_executions` defaults to the last 24 hours, so set both `start_time` and `end_time` from the real current date for each period. Windows of 30 days and longer work since Release 2026-12-10. An earlier `BACKEND_UNAVAILABLE` error on long windows is fixed.
 - **Available, as reads at call time.** `fetch_requirement_metrics` (an iteration only), `fetch_defect_metrics`, `fetch_test_case_metrics`, `fetch_test_configuration_metrics` (each takes a `filter` with a mandatory `filter_type` of `ITERATION`, `DATE_RANGE`, or `DEFAULT`), and `fetch_test_stability_metrics` (an execution or an iteration, plus optional `from_date` and `to_date`). See the tool schema for exact fields. The scope selects the data. It does not rewind the clock.
+- **Run types.** Since Release 2026-12-03 a run is Agentic, Automated, or Manual. Run with AI creates an Agentic run. Read the type with `read_execution` and split execution counts by type. Keep Run with AI results apart from hand-run results, and never add them into one pass rate.
+- **Notices.** Agentic runs send no completion email, Slack notice, or email report yet. A report cannot cite those notices as evidence. Read the run record instead.
 - **Available for linkage.** `fetch_defects` shows the defects linked to a result, a case, or an execution. A result with an empty `defects` list has no linked defect.
 - **Available for scope.** `list_projects`, `list_repositories`, `find_test_suites`, `read_test_suite`, `find_test_cases`, and `find_test_folders` show what each number counts.
 - **Not available.**

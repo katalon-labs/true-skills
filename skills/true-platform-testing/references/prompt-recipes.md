@@ -31,6 +31,10 @@ Execute: `Run this suite with AI and report pass, fail, and blocked.`
 Analyze: `Triage execution 8842: product bug, flaky, or environment, and what to file.`
 Release: `Is release 3.2 ready to ship based on the quality data?`
 Maintain: `Which cases went flaky this month, and repair or regenerate?`
+Sign-off: `Build the QE sign-off record for this release: staging regression, production smoke, gated items, and known issues.`
+Sign-off gaps: `Which items in this week's release have no QE evidence yet, and what status does the record get?`
+Verify a fix: `Verify that the fix for defect CEL-231 works on staging and write the verification note.`
+Customer repro: `Support says the reported checkout bug is fixed in the last release. Reproduce it on staging and prove the fix.`
 Cross-verify: `Run this critical suite with AI and with Playwright, then reconcile any disagreement.`
 Full chain: `Analyze CEL-6, design and import cases, build a suite, run with AI, and tell me if we can ship.`
 

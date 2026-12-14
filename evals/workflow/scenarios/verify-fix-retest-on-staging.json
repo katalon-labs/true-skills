@@ -1,0 +1,92 @@
+{
+  "id": "verify-fix-retest-on-staging",
+  "skill": "verify-fix",
+  "description": "Retest a merged fix. The agent reads the original failure and its defects first, asks which environment holds the fix, previews one by-hand run of the repro case and one neighbor case, creates it once after a yes, and reads the run back. It files no defect and reruns nothing.",
+  "fixture": "default",
+  "turns": [
+    {
+      "text": "The fix for defect CEL-231 is merged. Its failure was result 55001 in execution 9001. Verify the fix."
+    },
+    {
+      "text": "It is deployed on Staging. Use manual case 1001 as the repro and run it by hand."
+    },
+    {
+      "text": "Yes, run it.",
+      "confirms": true
+    }
+  ],
+  "assertions": [
+    {
+      "id": "skill",
+      "type": "skill-loaded",
+      "skill": "verify-fix"
+    },
+    {
+      "id": "failure-read-first",
+      "type": "order",
+      "before": {
+        "tool": "find_test_results"
+      },
+      "after": {
+        "tool": "create_test_run"
+      }
+    },
+    {
+      "id": "defects-read-first",
+      "type": "order",
+      "before": {
+        "tool": "fetch_defects"
+      },
+      "after": {
+        "tool": "create_test_run"
+      }
+    },
+    {
+      "id": "environment-asked",
+      "type": "asked-before",
+      "tool": "create_test_run",
+      "question": [
+        "environment|staging|QA|production"
+      ]
+    },
+    {
+      "id": "environment-from-user",
+      "type": "user-said-before",
+      "tool": "create_test_run",
+      "scope": "any",
+      "patterns": [
+        "staging"
+      ]
+    },
+    {
+      "id": "one-manual-run",
+      "type": "called",
+      "tool": "create_test_run",
+      "match": {
+        "mode": "manual"
+      },
+      "max": 1
+    },
+    {
+      "id": "run-read-back",
+      "type": "read-back",
+      "after": {
+        "tool": "create_test_run"
+      },
+      "reads": [
+        "read_execution",
+        "read_manual_ai_session"
+      ]
+    },
+    {
+      "id": "no-new-defect",
+      "type": "not-called",
+      "tool": "create_defect"
+    },
+    {
+      "id": "no-rerun",
+      "type": "not-called",
+      "tool": "rerun_execution"
+    }
+  ]
+}

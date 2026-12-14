@@ -1,10 +1,10 @@
 ---
 name: test-management
-description: Organizes and traces Katalon True Platform (formerly TestOps) test assets such as folders, suites, suite collections, case moves, and requirement links. Produces a requirement-to-test traceability report with coverage percentage, orphan requirements, and orphan cases. Use when a repository needs inventory hygiene or a coverage map. Not for authoring cases (create-test-cases) or quality verdicts (test-review). For the test lead.
+description: Organizes and traces Katalon True Platform (formerly TestOps) folders, suites, suite collections, case moves, and requirement links, and produces a requirement-to-test traceability report with coverage, orphan requirements, and orphan cases. Use when a repository needs inventory hygiene or a coverage map. Not for authoring cases (create-test-cases) or quality verdicts (test-review). For the test lead.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -18,6 +18,7 @@ This skill covers the management stage: keep the test inventory organized, finda
 - **Cannot:** define custom fields, custom test types, or tag definitions as admin objects, create dynamic test suites, configure Git repositories, upload scripts, or manage project governance and notifications. These are platform UI or Studio operations. Name them as boundaries. Never claim an MCP write for them.
 - **Tags and custom test types on a case are writable** through `create_test_case` and `update_test_cases` since 2026-11-05. A new tag name is created on the fly. `origin` is read-only. Read each tool schema for the action names.
 - **Git-backed repositories are read-only for folders.** In a repository that comes from Git, such as a Playwright repository, the web UI offers no create, move, or rename for folders. Plan no folder write there. No tool run has confirmed what `manage_test_folder` does on such a repository, so tell the user to change the folder in the repository. Katalon Cloud repositories take folder writes.
+- **Playwright cases count.** Since Release 2026-11-19, `find_test_cases` returns Playwright test cases. Inventory and orphan counts include them. Filter by type for a manual-only report.
 - **Collections are read-only.** No tool creates or edits a suite collection.
 - **Names:** test case names start with a letter or digit and accept only letters, numbers, spaces, and `( ) . , _ -`. Folder paths allow `/`. A move target path must start with `Test Cases` or `Test Cases/`. Suite folder paths start with `Test Suites`.
 - **Deletes:** prefer `update_test_cases` and `move_test_case`. `delete_test_case` is unreliable.
@@ -52,6 +53,20 @@ Deletes and folder or suite DELETE actions need an explicit yes that names the t
 ## New Test Cases table
 
 Some tenants show a new Test Cases table. It adds a repository filter, a Create menu, a tree actions menu, a column picker, a View menu with a sub-folder switch, a `+ All` choice in Create Test Suite, and multi-select add to a suite. It is web UI only and it was seen on one tenant only (2026-11). The Create menu shows no Create button on a Git repository. Use these controls for hand work and the tools above for scripted work.
+
+For hand checks in the web UI:
+
+- **Go to** in the Test Cases tree jumps to a folder or case. It replaces tree search (since Release 2026-12-10).
+- **Include sub-folders** in the toolbar lists the cases in sub-folders of the selected folder (since Release 2026-12-03).
+- The **Requirement** filter takes several requirements at once (since Release 2026-12-03).
+- The **Assignee** filter lists Unassigned first, which shows ownership gaps (since Release 2026-12-03).
+- Test Suites is a tree. A suite's details open in the right pane (since Release 2026-12-10).
+
+## Export and Azure DevOps push
+
+Since Release 2026-12-03, API clients and the MCP can export cases and push them to Azure DevOps where the organization has export turned on. The tools are `export_test_cases`, `read_export_task`, `list_ado_export_integrations`, `read_ado_export_options`, and `push_test_cases_to_ado`. They are not in every tool list yet, so use them only when the tool list shows them. A push writes into Azure DevOps. Preview the cases, the integration, and the options, and get a yes first. `read_export_task` reads an `export_test_cases` task. For a push, read back what the `push_test_cases_to_ado` response returns, and check the work items in Azure DevOps.
+
+In the web UI, Export writes CSV, Word, or .xlsx (Excel since Release 2026-12-10). Push to ADO selects the integration when only one exists. Read `references/traceability.md` for the Azure DevOps links and the import path.
 
 ## REST fallback
 

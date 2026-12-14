@@ -1,6 +1,6 @@
 ---
 name: Katalon Platform Setup
-description: "Connects an AI agent to the Katalon True Platform (formerly TestOps) MCP server and verifies the connection, covering endpoint, sign-in, project and repository discovery, and tunnels for private apps. Use when the MCP tools are missing, a call fails with an auth or access error, or someone asks how to install or configure the server. Not for choosing a default project, which belongs to get-started, and not for designing or running tests."
+description: "Connects an AI agent to the Katalon True Platform (formerly TestOps) MCP server and verifies the connection, covering endpoint, sign-in, project discovery, and tunnels for private apps. Use when the MCP tools are missing, a call fails with an auth or access error, or someone asks how to install or configure the server. Not for choosing a default project (get-started) or designing or running tests."
 alwaysApply: false
 ---
 
@@ -96,7 +96,7 @@ _The reference material the skill points to is inlined below so this file is sel
 <!-- GENERATED from shared/references/capability-boundaries.md - edit the source -->
 # Katalon MCP Capability Boundaries
 
-Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-11-16, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
+Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-12-10, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
 
 Name tools by bare name, as written here. Clients add a prefix. Claude Code uses `mcp__<server>__<tool>`.
 
@@ -109,6 +109,7 @@ Workspace and discovery
 
 Requirements and ALM
 - `find_requirements`, `read_requirement`. Requirements are a read-only mirror of Jira or Azure DevOps.
+- The mirror can lag behind the live issue. Read `updatedAt` and say how old the synced copy is before you design from it. Since Release 2026-11-19, Katalon AI reads the live issue for synced records.
 - `find_test_cases_by_requirement`.
 - `manage_requirement_test_case_linkages` links or unlinks, many requirements to many cases, in one call.
 - `list_alm_integrations` returns the integration and connection IDs. `fetch_defects` shows the defects already linked to a result, a case, or an execution. `create_defect` files a new one.
@@ -125,6 +126,8 @@ Execution
 - `create_manual_ai_session` is the legacy launcher for a subset of cases. Prefer `update_test_run` with START and `KATALON_AI`.
 - `build_run_configuration`, `build_schedule`, `build_private_local_testing_config`.
 - `rerun_execution` reruns an automated execution.
+- Since Release 2026-12-03, Run with AI from a test case, a selection, or a suite creates an Agentic run. Reports can split runs by type, so keep AI results apart from hand-executed ones.
+- Since Release 2026-12-03, Run with AI on browsers needs a Test Execution - Cloud licence. Without one, a start from chat or the MCP is refused. Check the licence before the consent preview.
 - `list_schedule`, `read_schedule_detail`, `update_schedule_configuration`.
 
 Results and evidence
@@ -132,6 +135,14 @@ Results and evidence
 - `list_executions` (numeric TestOps IDs) and `list_execution_outputs` (TestCloud string IDs and artifact URLs).
 - `update_test_results` records a manual result or reviews an automated one.
 - `prepare_artifact_upload` and `confirm_artifact_upload` attach evidence up to 10 MiB.
+
+Run with AI evidence
+- `read_run_with_ai_evidence` returns the actions, locators, typed values, assertions, and runner reason of a finished Run with AI case. It is not in every tool list yet. Use it only if your tool list shows it. Otherwise use `read_manual_ai_session`, which gives step names and status only.
+
+Export and Azure DevOps push
+- `export_test_cases` starts a CSV or Word export task. `read_export_task` reads its status and file.
+- `list_ado_export_integrations`, `read_ado_export_options`, and `push_test_cases_to_ado` push test cases into Azure DevOps. A push needs a yes that names the cases and the integration.
+- These five tools are not in every tool list yet. Use them only if your tool list shows them. Otherwise use the web UI and say so.
 
 Quality metrics
 - `fetch_requirement_metrics`, `fetch_defect_metrics`, `fetch_test_case_metrics`, `fetch_test_configuration_metrics`.
@@ -167,6 +178,10 @@ Team memory (Kai)
 - The Manage Automated Schedule page. `list_schedule`, `read_schedule_detail`, and `update_schedule_configuration` cover schedule data. Use the UI for the page itself.
 - Report filters in the Test Results Analysis report (source, profile, and more filters). Use the UI.
 - Self-healing and Time Capsule. These are product features outside the MCP.
+- Rerun a finished Agentic run. It is a web action that creates a new Agentic run. `rerun_execution` covers automated executions only.
+- Create an Agentic schedule. Use the web form. Check `list_schedule` for Agentic schedules before you claim MCP coverage.
+- Read whether a feature turned on per organization is on. Ask the user.
+- Start a TestPak from Katalon AI chat. Since Release 2026-12-10, Katalon AI explains that an authorized MCP client can start one.
 - Create a defect without a failed test result ID and ALM integration details.
 
 ## Quirks every skill keeps
@@ -174,6 +189,7 @@ Team memory (Kai)
 - `delete_test_case` removes a case. Ask for a yes that names the case. Read back after the delete.
 - A test case name starts with a letter or digit. It accepts letters, digits, spaces, and `( ) . , _ -`. The characters `@ : /` are rejected. A `path` for a case starts with `Test Cases`. A folder path can contain `/`.
 - `create_test_case` with type AUTOMATED creates nothing. It returns guidance only.
+- Since Release 2026-11-19, `find_test_cases` returns Playwright test cases too. Filter by type when a count is for manual cases only.
 - `update_test_cases` with UPDATE_CONTENT replaces all steps. Send the complete step list and keep every Call Test Case step.
 - `manage_test_suite` rejects a suite that mixes MANUAL and AUTOMATED cases.
 - Two ID spaces both say "execution". TestOps uses a number. TestCloud uses a string. No tool converts one to the other. Never swap `list_executions` and `list_execution_outputs`. `update_test_run` takes the platform `execution_id`. It never takes `manualExecutionId` or the order number shown in the UI.
@@ -216,7 +232,7 @@ The endpoint `https://platform.katalon.io/mcp` answers a call without a token wi
 | 401 or 403 after sign-in | Wrong account, organization, or role | Ask which account and organization the user chose. Check project role. |
 | Empty project list | The user is not a member, or the picker chose another workspace | Check membership. Sign in again and pick the workspace. |
 | Wrong workspace after sign-in | The picker chose a different tenant | Ask for the dedicated domain. Use `https://<your.sub.domain>.katalon.io/mcp`. |
-| Client reports a registration error | The server offers dynamic client registration. It does not advertise client ID metadata documents. The MCP revision 2026-07-28 deprecates dynamic client registration in favor of client ID metadata documents, so a client that supports only the new flow can fail here. Which revision this server speaks is not confirmed. | Choose the client's dynamic registration option. For Codex: `codex mcp login katalon-prod-mcp --oauth-client-registration dcr`. Not tested against this server. |
+| Client reports a registration error | The server offers dynamic client registration. It does not advertise client ID metadata documents. The MCP revision 2026-07-28 deprecates dynamic client registration in favor of client ID metadata documents, so a client that supports only the new flow can fail here. Which revision this server speaks is not confirmed. | Choose the client's dynamic registration option. For Codex: `codex mcp login katalon-prod-mcp --oauth-client-registration dcr`. Codex sign-in with OAuth against this server is fixed since Release 2026-12-03 (verified on QA). Keep the `mcp-remote` fallback. |
 | Codex shows the server auth as unsupported | Reported on some setups | Use the `mcp-remote` fallback below. |
 | A call returns `CREDENTIAL_REJECTED` | The repository credential saved for the user, such as a Git token, was rejected. The error points to the api-key page, `/user-settings/api-key`. | Tell the user to fix the credential on that page. Do not retry the call. |
 | A call returns `BACKEND_TIMEOUT`, `BACKEND_UNAVAILABLE`, or `BACKEND_SERVER_ERROR` | A backend problem. The error carries `retry`. Some errors arrive in a wrapper message named `BACKEND_API_ERROR` with an `http_status`. Treat it as a wrapper, not a code. `BACKEND_UNAVAILABLE` covers 502, 503, and 504. | The service retries a read once and does not retry a failed write. Read back before you retry a write. A write can time out and still land. |

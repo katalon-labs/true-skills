@@ -1,10 +1,10 @@
 ---
 name: exploratory-charter
-description: Writes, runs, and debriefs timeboxed exploratory testing charters for Katalon True Platform (formerly TestOps). Records the outcome as session notes, optional manual results with uploaded evidence, and promoted test cases. Use when no script exists and the job is learning about a feature, rather than designing cases from a written requirement (create-test-cases) or triaging a failed run (analyze-failures). For the manual tester.
+description: Writes, runs, and debriefs timeboxed exploratory testing charters for Katalon True Platform (formerly TestOps). Records session notes, optional manual results with evidence, and promoted test cases. Use when no script exists and the job is learning about a feature, rather than designing cases from a requirement (create-test-cases) or triaging a failed run (analyze-failures). For the manual tester.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access. A browser or Playwright is needed to drive the application under test.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -30,13 +30,13 @@ Read `references/write-policy.md` before any write. Read `references/charter-and
 
 A session has no test result. `create_defect` needs a failed test result ID. Two paths exist. `create_defect` files a real Jira or Azure DevOps bug. Preview it and confirm.
 
-1. **Direct.** File the finding in Jira or Azure DevOps. This path needs no run.
+1. **Direct.** File the finding in Jira or Azure DevOps. This path needs no run. Use the same template for the tracker ticket.
 2. **Linked.** Promote the finding to a case, run it, and file from the failed result.
    1. Create the case (hand to `create-test-cases`).
    2. Start a manual run for it after the user confirms. This consumes capacity. Hand the run to `execute-test`. It creates the run with `create_test_run` and starts it with `update_test_run` (`START`, `execution_mode: "MANUAL"`).
    3. Reproduce the bug during the run. Record the result you observed with `update_test_results`. The tool needs an active run that you created. Treat only an `applied` or `unchanged` outcome as success. End the run with `update_test_run` (`END`) when every case has an outcome.
    4. Upload evidence (see "Evidence").
-   5. Call `fetch_defects` with `filter: {"filter_type": "TEST_RESULT", "test_result_ids": [<failed result ID>]}` to check that the result has no linked defect. Find the integration and connection IDs with `list_alm_integrations`. Ask the user for the defect summary if it is missing. Suggest the failed case name or "Defect for {test case name}". Show the summary, get a yes, then call `create_defect` with the failed result ID.
+   5. Call `fetch_defects` with `filter: {"filter_type": "TEST_RESULT", "test_result_ids": [<failed result ID>]}` to check that the result has no linked defect. Find the integration and connection IDs with `list_alm_integrations`. Ask the user for the defect summary if it is missing. Suggest the failed case name or "Defect for {test case name}". Write the description with `references/defect-report.md`. Show the summary, get a yes, then call `create_defect` with the failed result ID.
    6. Read the result back with `find_test_results` and `filter_type: "TEST_RESULT"`.
 
 Offer the direct path when the user has no ALM integration, or when the bug does not reproduce on demand. Never record a failed result for a bug you did not reproduce.

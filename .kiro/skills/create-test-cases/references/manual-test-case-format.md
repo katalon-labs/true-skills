@@ -8,9 +8,9 @@ Use this format when you generate cases for Katalon True Platform.
 - Name: short, verb-led title. Use letters, digits, spaces, and `( ) . , _ -` only. The platform rejects `@ : /` in a name.
 - Description: one or two sentences about the behavior under test.
 - Pre-condition: environment, account, seed data, cart state, login state, AUT URL, and browser or device assumptions.
-- Test Steps: manual-style actions. Start with navigation when page context matters.
+- Test Steps: manual-style actions. Start with navigation to the AUT URL. A case that Run with AI executes must.
 - Expected Results: the observable outcome for each step.
-- Test Data: the concrete values used by the step, or `N/A`.
+- Test Data: the concrete values used by the step, written as `key: value` when the step reads them with `{{key}}`, or `N/A`.
 - Priority: P0 critical path, P1 important functional path, P2 secondary or edge path. The tool field `priority` takes LOW, MEDIUM, HIGH, or CRITICAL. Map P0 to CRITICAL, P1 to HIGH, and P2 to MEDIUM or LOW.
 - Requirement IDs: internal requirement IDs or source keys, when linking is requested.
 
@@ -21,6 +21,9 @@ Use this format when you generate cases for Katalon True Platform.
 - Put checks in Expected Results. Keep the action free of checks.
 - Avoid "verify everything looks correct". Say what must be visible or changed.
 - Split a long end-to-end flow when its setup makes a single failure hard to diagnose.
+- Name where the expected value appears.
+- Keep each step under 12,000 characters.
+- For a case that Run with AI executes, follow `references/ai-runner-case-rules.md`.
 
 ## Katalon Import Notes
 

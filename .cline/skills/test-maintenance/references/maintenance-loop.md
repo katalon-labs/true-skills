@@ -20,6 +20,9 @@ stability and history -> per-case decision -> reviewed edit -> rerun -> gap list
 | Always passes across the whole stability history | Review for saturation | Confirm with `fetch_test_stability_metrics` that it still exercises the risk path. Strengthen it with `update_test_cases`, or consolidate. |
 | Linked requirement changed | Check the case first | `find_test_cases_by_requirement`, then read each case (`read_test_cases`, `content_type` `FLOW`) against the new requirement text. |
 | Link between a case and a requirement is wrong or missing | Re-link | `manage_requirement_test_case_linkages` with `link` or `unlink`. Unlink needs a yes that names the links. Read back with `find_test_cases_by_requirement`. |
+| New in SLOW since the previous iteration, with a fixed wait or a retry in the case | Repair | `update_test_cases` with `UPDATE_CONTENT` to replace the wait with a check for the expected state. Confirm with a new run. |
+| New in SLOW since the previous iteration, with no test-side cause | Hand off | Send it to `analyze-failures` as a candidate product defect, with the iteration names. Name the slow step only when the web UI or a run artifact shows it, because results carry no timing per step. |
+| Breaks `references/ai-runner-case-rules.md` (fixed wait, missing navigation step, unkeyed Test Data, a step over 12,000 characters) | Repair | `update_test_cases` under those rules and the healing guardrails. Read back with `read_test_cases`. |
 
 ## Flaky labels
 

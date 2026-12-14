@@ -1,10 +1,10 @@
 ---
 name: release-analyze
-description: Assesses whether a Katalon True Platform (formerly TestOps) release, sprint, iteration, or suite is ready, from requirement, case, defect, stability, configuration, and execution data. It returns Ready, Ready with risk, or Not ready with a confidence level, the blockers, and the evidence. Use when someone must make or defend the ship call. Not for single failures (analyze-failures) or multi-release trends (test-reporting). For the test manager and the test lead.
+description: Assesses whether a Katalon True Platform (formerly TestOps) release, sprint, iteration, or suite is ready from coverage, defect, stability, configuration, and execution data. It returns Ready, Ready with risk, or Not ready with confidence, blockers, and evidence. Use when someone must make or defend the ship call. Not for single failures (analyze-failures), the sign-off record (release-signoff), or multi-release trends (test-reporting). For the test manager and the test lead.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -22,7 +22,7 @@ State the MCP boundary before you promise an assessment.
 
 - Available through the Katalon MCP: project and repository discovery, iterations, requirements, test cases, suites, executions and results, metrics on requirements, test cases, defects, and configurations, stability metrics, and the defects linked to results, cases, and executions.
 - Not available: creating a formal Test Plan entity, inspecting the live AUT UI, guaranteeing that a Run with AI session completes, a count of reopened defects or release-blocking flags (take them from the tracker), and judging product or business readiness beyond test evidence.
-- Web UI only: Release Health, Analytics and Trends, and Test Results Analysis. No MCP tool reads them. Point the person to them for a visual check. Analytics and Trends and Live Monitor take a multi-project filter (since late October 2026). Select All on a very large number of projects can leave widgets blank. Pick the projects instead.
+- Web UI only: Release Health, Analytics and Trends, and Test Results Analysis. No MCP tool reads them. Point the person to them for a visual check. Analytics and Trends and Live Monitor take a multi-project filter (since late October 2026). Select All on a very large number of projects can leave widgets blank. Pick the projects instead. Since Release 2026-12-10 Releases opens on Requirements, grouped by Release and Sprint. Use it for a hand check of scope and coverage gaps. Generate and Link start from a requirement row.
 - If MCP tools are unavailable, give only a framework and mark confidence Low until data is verified.
 
 Read `references/capability-boundaries.md` when capability scope is unclear.
@@ -72,7 +72,7 @@ Use the freshest data for the release. When you report a trend or a stability fi
 
 Two checks protect against bad data:
 
-- `list_executions` and `read_execution` use the numeric True Platform execution ID. `list_execution_outputs` uses the cloud (string) ID. Never swap them. `list_executions` defaults to the last 24 hours, so set both `start_time` and `end_time` from the real current date to cover the release.
+- `list_executions` and `read_execution` use the numeric True Platform execution ID. `list_execution_outputs` uses the cloud (string) ID. Never swap them. `list_executions` defaults to the last 24 hours, so set both `start_time` and `end_time` from the real current date to cover the release. Windows of 30 days and longer work since Release 2026-12-10.
 - A stability result with all zeros while results show failures was seen on one project in August 2026. Cross-check the counts against `find_test_results` before you call a suite stable.
 
 ## Key metrics
@@ -81,7 +81,7 @@ Report the metrics that are available and relevant:
 
 - Requirement coverage: total, covered, uncovered, linked test cases, and requirements without passing evidence.
 - Test coverage: total tests, automated and manual split, unexecuted, blocked, stale, and incomplete cases.
-- Execution health: latest executions, pass, fail, blocked, skipped, and not-run counts, pass rate, and failed P0 and P1 tests.
+- Execution health: latest executions, pass, fail, blocked, skipped, and not-run counts, pass rate, and failed P0 and P1 tests. Since Release 2026-12-03 a run is Agentic, Automated, or Manual. Keep Run with AI (Agentic) results apart from hand-run results.
 - Defect risk: unresolved critical and high defects by priority and severity, failed tests with linked defects (`fetch_defects`), and untriaged failures (failed results with no linked defect). Take release blockers and reopened counts from the tracker when the metrics omit them.
 - Stability: flaky tests, repeated failures, unstable suites or configurations, and the recent trend.
 - Configuration coverage: environments, browsers, devices, OS, execution profiles, and missing target combinations.
@@ -106,6 +106,7 @@ Never return `Ready` when any of these holds:
 - A failed P0 or P1 test matches a known environment signature (timeout, service outage, account or data issue) and `analyze-failures` has not confirmed an accepted environment cause. It stays an untriaged blocker.
 - A P0 or P1 test failed and then passed on an unmodified rerun. That is a stability risk under investigation.
 - Critical requirements have no tests or no passing evidence.
+- A P0 or P1 item in the release change list has no case or no run in the window (see the scope check in the gates reference).
 - Required target configurations are untested.
 - MCP data is unavailable or too incomplete to support confidence.
 
@@ -146,4 +147,6 @@ Recommend concrete next steps:
 - Resolve or accept named defects. Triage red results with `analyze-failures`.
 - Widen configuration coverage for missing release targets.
 - Upload external automation results with `upload-report` before the assessment.
+- For the signed record per environment (scope freeze, staging and production split, gated items), use `release-signoff`.
+- Items whose fix shipped without a retest go to `verify-fix`.
 - For a multi-release trend, use `test-reporting`.

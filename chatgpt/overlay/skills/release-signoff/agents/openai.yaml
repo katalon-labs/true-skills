@@ -1,0 +1,15 @@
+interface:
+  display_name: "Release sign-off"
+  short_description: "Record the QE sign-off"
+  brand_color: "#6059E4"
+  default_prompt: "Build the QE sign-off record for this release."
+policy:
+  products: [CHAT, CODEX]
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "katalon"
+      description: "Katalon True Platform MCP"
+      transport: "streamable_http"
+      url: "https://platform.katalon.io/mcp/chatgpt"

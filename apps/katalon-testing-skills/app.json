@@ -1,6 +1,6 @@
 {
   "name": "katalon-testing-skills",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "displayName": "Katalon Testing Skills",
   "description": "Agent-neutral AI testing skills for Katalon True Platform (formerly TestOps) covering the full software testing lifecycle: test planning, test design, test management and requirement traceability, test review, manual and automated execution with AI, failure analysis and release readiness, and test maintenance. The skills operate through the Katalon MCP.",
   "author": "katalon-labs",
@@ -17,7 +17,7 @@
     "developer-tools"
   ],
   "highlights": [
-    "22 lifecycle skills - plan, design, manage, review, execute, and maintain - the agent selects by intent",
+    "24 lifecycle skills - plan, design, manage, review, execute, and maintain - the agent selects by intent",
     "Operates your real Katalon True Platform workspace through the Katalon MCP, not a mock",
     "Turn a requirement into linked manual cases, then run them with Run-with-AI",
     "Convert manual cases to Playwright TypeScript or Katalon Studio Groovy",
@@ -53,7 +53,9 @@
     "skills/test-case-to-katalon-studio",
     "skills/playwright-execute",
     "skills/analyze-failures",
+    "skills/verify-fix",
     "skills/release-analyze",
+    "skills/release-signoff",
     "skills/test-reporting",
     "skills/test-maintenance",
     "skills/project-memory",

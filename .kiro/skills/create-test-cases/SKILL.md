@@ -1,10 +1,10 @@
 ---
 name: create-test-cases
-description: Designs manual test cases from a synced requirement key such as CEL-6, a pasted requirement, or captured TrueTest sessions. Then creates, updates, tags, and links them in Katalon True Platform (formerly TestOps) after a coverage and duplicate check. Use when a written requirement or real user behavior exists and cases do not. Not for unscripted exploration (exploratory-charter) or inventory cleanup (test-management). For the manual tester.
+description: Designs manual test cases from a synced requirement key such as CEL-6, a pasted requirement, a CSV, or TrueTest sessions, then creates, updates, tags, and links them in Katalon True Platform (formerly TestOps) after a coverage and duplicate check. Use when a requirement or real user behavior exists and cases do not. Not for unscripted exploration (exploratory-charter) or inventory cleanup (test-management). For the manual tester.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -38,6 +38,10 @@ Before any write:
 | A requirement key | `find_requirements` or `read_requirement`, then "Analyze the requirement" below. Read `customFields` too: acceptance criteria often live there. |
 | Free text or a pasted spec | Analyze it locally. Link only when a real requirement ID is known. |
 | Captured user sessions, a journey map, or one journey-map flow | `references/from-truetest-sessions.md` |
+| A CSV of cases, or a long requirement in the web app | Since Release 2026-12-03 Katalon AI drafts in the Test cases panel: about 60 drafts from 70 acceptance criteria, and one draft per CSV row. On staging, QE needed up to three tries for 50 rows. Count drafts against rows and send again if short. Regenerate replaces only pending drafts. Discard asks for a reason. The MCP path in this skill stays `create_test_case`. |
+| Azure DevOps test cases | The web Import ADO Test Cases flow has a Validation step. Pick Update, Copy, or Create for each duplicate, and Update suite, Create suite, or Folder only for suites. Pick Update to avoid copies. |
+
+For Azure DevOps, acceptance criteria reach `customFields` only when an admin maps Acceptance Criteria in Requirement Fields Mapping (Release 2026-12-03). A synced requirement can lag its source, so read `updatedAt` and say how old the copy is. Both notes are in `references/requirement-analysis.md`.
 
 ## Analyze the requirement
 
@@ -51,7 +55,7 @@ Rank first, then apply techniques.
 2. **Apply techniques as tools.** ISTQB techniques (equivalence partitioning, boundary values, decision tables, state transitions, use-case scenarios, error guessing, pairwise) help you find cases. They do not prove coverage is complete. Model-based views such as a state diagram or a journey map are equal tools.
 3. **State the gap.** Report what the design leaves uncovered and why. Never imply full coverage.
 
-The deliverable is plain platform test cases. Read `references/istqb-coverage.md` before creating cases from requirements, and `references/manual-test-case-format.md` before importing several cases.
+The deliverable is plain platform test cases. Read `references/istqb-coverage.md` before creating cases from requirements, and `references/manual-test-case-format.md` before importing several cases. For a feature that uses a model, read `references/ai-feature-cases.md`.
 
 ### Make each case atomic
 
@@ -79,6 +83,7 @@ Each case targets one validation condition (one acceptance line). It must still 
 - A step that calls another case uses the step `action` object (`type` `call`, `test_case_id`, `version`). Never write it as a plain step named "Call test case 12".
 - `update_test_cases` with `UPDATE_CONTENT` replaces all steps. Send the complete step list and keep Call Test Case steps. Omit `context` or include `expectedResult`. Never send `context: {}`.
 - `update_test_cases` also sets or clears tags, feature areas, and custom test types, and `origin` is read-only. The action names for these lists are not in the confirmed contract. Read the tool schema before the first call and use only the actions it lists. Each list clears on its own, so send an empty list only to clear it.
+- Cases that Run with AI executes follow `references/ai-runner-case-rules.md`. A step over 12,000 characters ends Blocked.
 - Katalon AI and other agents can report an update that did not land. Never trust the call result alone. Read the case back.
 
 ## Check existing cases

@@ -69,7 +69,8 @@ An organization admin sets which environments Run with AI may use. The rule cove
 | List allows everything | The full picker. |
 | List names pairs | Only those pairs. The first is the default. `latest` is rejected and the run pins a concrete stable version. |
 
-- Windows and macOS rows need a Test Execution - Cloud desktop license. Native mobile without it is refused with `TESTCLOUD_LICENSE_REQUIRED`.
+- Since Release 2026-12-03, Run with AI on any browser, Linux Chrome included, needs a Test Execution - Cloud license. Without one the web UI says "Run with AI requires a TestCloud license. Ask your organization admin to add one." A start from chat or the MCP is refused. Check the license before you show the run preview.
+- Windows and macOS rows also need a Test Execution - Cloud desktop license. Native mobile without it is refused with `TESTCLOUD_LICENSE_REQUIRED`.
 - A beta build is replaced by the newest stable build of the same browser. For example, a request for a Windows Chrome beta runs on the newest stable Windows Chrome. Say this in the readiness summary.
 - Do not offer a pair the organization does not list. A missing picker can mean "Linux Chrome only", not a bug.
 - A 403 or "access denied" for one version can mean that version is unavailable. Check the requested values before you suspect permissions.
@@ -85,7 +86,7 @@ Live Testing has three tabs: Desktop Browser, Mobile Native App and Mobile Brows
 3. Start Test. Starting is billed. Ask the user before you open a session for them.
 4. A Private/Local Testing toggle is on the form. A link at the top right switches back to the old experience. Switching changes a saved user preference. Do not click it unasked.
 
-For an automated or Run with AI run, use the catalog and the rules above. Live testing does not feed a run.
+For an automated or Run with AI run, use the catalog and the rules above. A Desktop Browser live session does not feed a run. Where Live Testing in manual runs is turned on per organization, a TestPak offers Start with Live Testing and Retest with Live Testing, and that session records into the manual run. It needs a Live Testing license.
 
 ## Agents
 

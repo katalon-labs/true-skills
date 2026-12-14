@@ -33,6 +33,15 @@ Concrete values inside step text are invisible to everyone who needs them: the n
 - **Automation lane.** Values go in a typed fixture or factory. Nothing that varies by environment is a literal in a spec.
 - **Both lanes reference the same records.** If the manual case says "a Silver-tier account seeded by `npm run seed -- --profile loyalty-silver`" and the fixture calls a different endpoint, the two lanes are testing two different applications.
 
+Key the per-step Test Data. Since Release 2026-12-10, `{{key}}` in a step reads that step's Test Data written as `key: value`, `key=value`, or JSON. A bare value with no key fails.
+
+```text
+Step:       Enter {{email}} in the Email field
+Test Data:  email: qa.user+01@example.test
+```
+
+The runner types `qa.user+01@example.test`. Change the Test Data and the step stays the same.
+
 A step that reads `Enter the loyalty email` survives a data change. A step that reads `Enter qa+cel9@example.com` has to be rewritten every time, in every case that mentions it.
 
 ## Personally identifying data
@@ -58,6 +67,7 @@ Run this before declaring a data design done.
 - [ ] Every requirement condition maps to at least one data class.
 - [ ] Every ordered condition has its boundary values, and a representative value alone does not count.
 - [ ] Every class names its expected outcome as well as its inputs.
+- [ ] Every per-step Test Data value carries a key, and every `{{key}}` in a step matches one.
 - [ ] No value that the test mutates is shared between cases.
 - [ ] Every key that must be unique carries a run stamp.
 - [ ] No credential, token, or real personal detail appears anywhere in the contract.

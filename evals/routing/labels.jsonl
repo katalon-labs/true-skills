@@ -214,3 +214,11 @@
 {"id":"c7-pm-bnd-audit-names","accept":["test-management"],"primary":"test-management","why":"applying a convention across existing cases is inventory hygiene, not storing or loading memory"}
 {"id":"c7-pm-neg-claude-md","accept":["none"],"primary":"none","why":"agent configuration file for a code repo with no Katalon signal (rule 6)"}
 {"id":"c7-pm-neg-chatgpt-memory","accept":["none"],"primary":"none","why":"another product's memory feature, outside testing entirely (rule 6)"}
+{"id":"c7-rs-starter","accept":["release-signoff"],"primary":"release-signoff","why":"names the sign-off record with its per-environment parts; release-signoff owns the record (rule 1)"}
+{"id":"c7-rs-prod-weekly-record","accept":["release-signoff"],"primary":"release-signoff","why":"a signed record per environment with gated cases marked not run and a RAG status is the release-signoff workflow, not a metrics verdict (rule 1)"}
+{"id":"c7-rs-bnd-ready-per-env","accept":["release-signoff"],"primary":"release-signoff","why":"sounds like a ship call, but the ask is the per-environment record with item evidence, which only release-signoff builds (rule 1)"}
+{"id":"c7-rs-bnd-signoff-metrics","accept":["release-analyze"],"primary":"release-analyze","why":"says sign off, but the ask is only the ready or not ready verdict from metrics, which release-analyze owns (rule 1)"}
+{"id":"c7-vf-starter","accept":["verify-fix"],"primary":"verify-fix","why":"a deployed fix, a retest on a named environment and a verification note are the verify-fix workflow (rule 1)"}
+{"id":"c7-vf-prod-support-proof","accept":["verify-fix"],"primary":"verify-fix","why":"retesting a shipped fix from a customer report and writing the proof is verify-fix; a single-stage ask, not the router (rule 1)"}
+{"id":"c7-vf-bnd-retest-deployed","accept":["verify-fix"],"primary":"verify-fix","why":"mentions a failed result like a triage ask, but the fix is deployed and the job is the retest, which verify-fix owns (rule 1)"}
+{"id":"c7-af-bnd-fix-red-run","accept":["analyze-failures"],"primary":"analyze-failures","why":"says fix, but no fix exists yet and the ask is classifying a red run, which analyze-failures owns (rule 1)"}

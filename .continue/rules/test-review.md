@@ -1,6 +1,6 @@
 ---
 name: Katalon Test Review
-description: "Reviews the coverage, case quality, and reliability of a Katalon True Platform (formerly TestOps) suite before it enters the delivery pipeline. It returns Approve, Approve with fixes, or Reject for pipeline, with the named weak cases and the reason for each. Use when someone must gate a suite before a CI or release run. This is a pre-run gate. The ship decision is release-analyze. For the test lead."
+description: "Reviews the coverage, case quality, and reliability of a Katalon True Platform (formerly TestOps) suite before it enters the delivery pipeline. It returns Approve, Approve with fixes, or Reject for pipeline, with each weak case and its reason. Use when someone must gate a suite before a CI or release run. Not for the ship decision after the run (release-analyze). For the test lead."
 alwaysApply: false
 ---
 
@@ -30,7 +30,7 @@ Coverage review -> Quality review -> Reliability review -> Environment check -> 
 
 1. **Read the suite.** Call `list_projects`, `list_repositories`, then `read_test_suite`. Note the case count, the lane (manual or automated), and whether the page is complete. Do not report a partial page as a total. Call `memory_list` once. Read the records that match review, naming, or suite rules with `memory_read`, and quote them in the fix list. If `available` is false, say memory is unavailable. Do not infer that the team has no conventions.
 2. **Coverage review.** Call `fetch_requirement_metrics` (`iteration_type`, `iteration_name`) and `find_test_cases_by_requirement` for requirement coverage. Call `fetch_test_configuration_metrics` (a `filter` and `configuration_type` `OS` or `BROWSER`) for browser and platform coverage. State the `coverage_threshold` and `pass_threshold` you used. Flag orphan requirements and under-covered configurations. A link shows that a case exists. It does not show that the case passed. A `search` hit on a requirement is context. It is not a coverage link.
-3. **Quality review.** Call `fetch_test_case_metrics` (a `filter` with `filter_type` `ITERATION`, `DATE_RANGE`, or `DEFAULT`) for design signals. Read the cases behind any ambiguous signal with `read_test_cases` and `content_type` `FLOW` for the steps. Call `search` with `types` `["test_case"]` and `include_documents` false to look for duplicate coverage. A strong or exact hit decides "duplicate". A response with `incomplete=true` or a keyword fallback never proves that no duplicate exists. Apply the heuristics in `references/review-rubric.md`. Check each case for one behavior with a strong oracle, clear test data, and an observable expected result. For a manual case that binds to a dataset, apply the dataset check in `references/review-rubric.md`.
+3. **Quality review.** Call `fetch_test_case_metrics` (a `filter` with `filter_type` `ITERATION`, `DATE_RANGE`, or `DEFAULT`) for design signals. Read the cases behind any ambiguous signal with `read_test_cases` and `content_type` `FLOW` for the steps. Call `search` with `types` `["test_case"]` and `include_documents` false to look for duplicate coverage. A strong or exact hit decides "duplicate". A response with `incomplete=true` or a keyword fallback never proves that no duplicate exists. Apply the heuristics in `references/review-rubric.md`. Check each case for one behavior with a strong oracle, clear test data, and an observable expected result. For a manual case that binds to a dataset, apply the dataset check in `references/review-rubric.md`. For a case that Run with AI executes, apply the checks in the rubric section "Cases that Run with AI executes".
 4. **Reliability review.** Call `fetch_test_stability_metrics` with `filter_type` `EXECUTION` or `ITERATION`, and set `return_tests` to name the flaky, always failing, newly failing, and slow cases. Add `from_date` and `to_date` for a lookback window. The tool lists three cases per category unless you raise `limit_tests`. It has no minimum-run parameter. Call `find_test_results` for recent history and count the runs per case yourself. Label a signal from fewer than about 10 runs as unconfirmed.
 5. **Environment readiness.** Call `read_auts` to confirm that an executable AUT exists for the suite. It returns each AUT with its environments and client code.
 6. **Verdict.** Give one of **Approve**, **Approve with fixes**, or **Reject for pipeline**. List the cases to fix and why. State the risk of approving with known gaps.
@@ -47,6 +47,8 @@ Two extra checks apply in some suites. Both are in `references/ai-review-checkli
 
 - The suite tests a feature that uses a model. Use the CT-AI 2.0 checklist.
 - Cases were drafted by a model. Use the CT-GenAI 1.1 risk checklist.
+
+`create-test-cases` holds the case design guide for AI features. Send case redesign for an AI feature there.
 
 ## Prompt recipes
 
@@ -130,6 +132,51 @@ Exploratory testing and red teaming
 - Real personal data in cases or prompts is a Reject for pipeline until it is removed.
 - Missing provenance on drafted cases is a fix item. It never blocks on its own.
 
+### references/ai-runner-case-rules.md
+
+<!-- GENERATED from shared/references/ai-runner-case-rules.md - edit the source -->
+# Cases that Run with AI executes
+
+Read this when a case will run as an Agentic run (Run with AI), or when you review or repair one.
+
+The runner reads each step the way a new tester would. It does not know what the author assumed, and it does not read other cases. A case written for a human can fail on the runner for reasons that are not product defects. Each rule below names the release that set it.
+
+## Rules
+
+1. **Navigate first.** Step 1 navigates to the AUT URL, or the run has an AUT environment. Since Release 2026-12-10 a case with no application address can stop at step 1 and ask for a navigation step. Some cases with no address still run every step, so do not rely on either outcome.
+2. **Name where the value appears.** Each expected result names the place, for example "the Staging row shows Healthy". Since Release 2026-11-19 the runner checks the value in that exact place. If the words appear elsewhere on the page and the Staging row says something else, the step fails.
+3. **Keep each step under 12,000 characters.** Put long background in the description. An over-limit step ends Blocked with a message that names the limit. The case then gets no per-step result and no AI Failure Analysis. Shorten or split the step.
+4. **Key the per-step Test Data.** Write it as `key: value`, `key=value`, or JSON. Since Release 2026-12-10, `{{key}}` in the step reads that value. For example, Test Data `email: qa.user@example.com` with the step "Enter {{email}} in the Email field". A bare value with no key still fails.
+5. **Attach upload files.** Since Release 2026-12-03 the runner uploads a file that is attached to the test case. Attach the file to the case and name it in the step, for example "Upload invoice-sample.pdf in the Attachment field". Some upload pages still stop and ask for input. Treat that stop as a runner limit.
+6. **Keep device codes out.** Since Release 2026-12-10 a step that needs a code from SMS, a phone, or an authenticator app ends Blocked with "Unsupported OTP". Keep such steps in a manual case, or use a test bypass code from Test Data. Six-box OTP fields that take a typed code work.
+7. **Name the dialog and the answer.** Write "Accept the confirm dialog" or "Answer the location alert with While using the app". Since Release 2026-12-10 the runner answers alert, confirm, and prompt dialogs and Android permission alerts. iOS permission alerts and the notification alert at first launch are not covered yet. On iOS, pre-grant the permissions and leave those alert steps out.
+8. **One user goal per step.** Name the object and the data, for example "Add 2 units of Blue Mug to the cart". Do not describe screen locations or click paths such as "click the third icon at the top right".
+9. **No fixed waits.** Do not write "wait up to N minutes". Write a poll-and-proceed step, for example "Refresh the Orders page until order 1042 shows Shipped". Keep it apart from the check that follows.
+10. **Make the case self-contained.** Use an absolute URL and concrete data. Do not write "as before" or refer to another case in prose. When an agent rule names a shared sign-in case, use a Call Test Case step for it. Read the rules with `memory_list` and `memory_read`. The call is a step `action` object with `type` `call` and the target `test_case_id`.
+11. **Start after a call where the call ends.** Since Release 2026-12-10 a Call Test Case step reports every child step, for example "2 of 2 passed". The next step continues on the page where the called case ended. Write the next step from that page.
+12. **Do not trust typed values across a reload.** Since Release 2026-12-10 the Shared browser profile keeps one browser session across the cases of a run, so a sign-in held in session storage survives. A page reload can still drop typed values. Enter the value again after a reload.
+
+## Review check
+
+| Rule | What to flag | Severity |
+|---|---|---|
+| 1 | Step 1 is not navigation and the run has no AUT environment | Fix item |
+| 2 | An expected result names a value but not where it appears | Fix item |
+| 3 | A step over 12,000 characters | Fix item |
+| 4 | `{{key}}` with no matching key in Test Data, or a bare Test Data value | Fix item |
+| 5 | An upload step whose file is not attached to the case | Fix item |
+| 6 | A code from SMS, a phone, or an authenticator app | Fix item |
+| 7 | A dialog step with no answer named, or an iOS permission alert step | Fix item |
+| 8 | Screen locations, click paths, or several goals in one step | Fix item |
+| 9 | A fixed wait | Fix item. In a smoke case, Reject for pipeline |
+| 10 | "As before", a relative URL, placeholder data, or prose that points at another case | Fix item |
+| 11 | A step after a call that assumes a page other than where the called case ends | Fix item |
+| 12 | A check that needs a typed value to survive a page reload | Fix item |
+
+## Repair
+
+Fix a case with `update_test_cases` and the `UPDATE_CONTENT` action. The action replaces all steps, so send the full step list and keep every Call Test Case step. Preview the changes and get one confirmation for the set. Then read each case back with `read_test_cases` and `content_type` `FLOW`, and compare the steps with the preview.
+
 ### references/review-rubric.md
 
 # Review rubric reference
@@ -141,6 +188,7 @@ Read this before you issue a verdict.
 - Three review lenses
 - Atomicity heuristic
 - Dataset-bound cases
+- Cases that Run with AI executes
 - Run-count floor
 - Verdict decision table
 - Output template
@@ -151,7 +199,7 @@ Read this before you issue a verdict.
 | Lens | Tools | What to flag |
 |---|---|---|
 | Coverage | `fetch_requirement_metrics`, `find_test_cases_by_requirement`, `fetch_test_configuration_metrics` | orphan requirements; under-covered browsers, platforms, and operating systems |
-| Quality | `fetch_test_case_metrics`, `read_test_cases`, `search` | dataset-bound cases that fail the dataset check; cases that fail the atomicity heuristic; missing negative or boundary variants; vague or non-observable expected results; duplicate coverage |
+| Quality | `fetch_test_case_metrics`, `read_test_cases`, `search` | dataset-bound cases that fail the dataset check; cases that fail the atomicity heuristic; missing negative or boundary variants; vague or non-observable expected results; duplicate coverage; cases that break the Run with AI case rules |
 | Reliability | `fetch_test_stability_metrics`, `find_test_results` | flaky cases; cases with erratic recent history; long-broken cases; suites with zero failures across their whole history, which gives no proof they can fail |
 
 ## Atomicity heuristic
@@ -186,6 +234,23 @@ For each case that uses `<<name>>` placeholders:
 
 A readiness gap here is a fix item. An unresolved placeholder in a smoke case is a Reject for pipeline, because the row fails before it tests anything.
 
+## Cases that Run with AI executes
+
+An Agentic run (Run with AI) follows each step as written. A case that a human tester can run may still block or fail on the runner for reasons that are not product bugs. Check each case that Run with AI executes against `references/ai-runner-case-rules.md`. Read the steps with `read_test_cases` and `content_type` `FLOW`.
+
+| Check | What to flag |
+|---|---|
+| Navigation in step 1 | Step 1 does not open the application URL, and the run has no AUT environment. Since Release 2026-12-10 such a case can stop at step 1 and ask for a navigation step. |
+| Location in each expected result | The expected result does not name where the value appears, for example "the Staging row shows Healthy". Since Release 2026-11-19 the runner checks the value in that exact place. |
+| Step length | A step is over 12,000 characters. It ends Blocked, and the case gets no per-step result and no AI failure analysis. |
+| Keyed Test Data | A step uses `{{key}}`, but its Test Data is a bare value. Write it as `key: value`, `key=value`, or JSON (since Release 2026-12-10). |
+| Fixed waits | A step says "wait N minutes" or similar. A poll-and-proceed step, kept apart from the check that follows, replaces it. |
+| "As before" | A step refers to another case or an earlier run. Each case names its own URL and data. |
+| SMS or authenticator OTP | A step needs a code from SMS, a phone, or an authenticator app. It ends Blocked with "Unsupported OTP" since Release 2026-12-10. |
+| Upload file | An upload step has no file attached to the case. |
+
+A fixed wait in a smoke case is a Reject for pipeline. The other findings are fix items. Hand the repairs to `test-maintenance`.
+
 ## Run-count floor
 
 Give a stability signal a floor before it drives a verdict. Label one or two failures over fewer than about 10 recent runs as **unconfirmed** and say so in the fix list. `fetch_test_stability_metrics` takes a lookback window (`from_date`, `to_date`) and has no minimum-run parameter. Count the runs per case with `find_test_results` and apply a floor of 10 unless the team states another floor.
@@ -201,6 +266,7 @@ If a stability tool returns zero flaky cases for a suite that has recorded failu
 | minor gaps | none | Approve with fixes |
 | critical orphan requirements | any | Reject for pipeline |
 | any | flaky in smoke or regression core | Reject for pipeline |
+| any | a smoke case that Run with AI executes has a fixed wait | Reject for pipeline |
 
 ## Output template
 

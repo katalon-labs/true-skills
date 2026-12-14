@@ -1,6 +1,6 @@
 ---
 name: Katalon Execute Test
-description: "Runs existing Katalon True Platform (formerly TestOps) manual cases and suites as a TestPak, by hand or with Run with AI, starts automated suites on Katalon Test Execution - Cloud (formerly TestCloud), edits schedules, records manual results, and reports pass, fail and blocked counts. Use when the cases exist and the job is to run them. Not for coded Playwright runs (playwright-execute) or report files on disk (upload-report). For the manual tester."
+description: "Runs existing Katalon True Platform (formerly TestOps) manual cases and suites by hand in a TestPak or as an Agentic run (Run with AI), starts automated suites on Katalon Test Execution - Cloud (formerly TestCloud), edits schedules, records manual results, and reports counts. Use when the cases exist and the job is to run them. Not for coded Playwright runs (playwright-execute) or report files on disk (upload-report). For the manual tester."
 alwaysApply: false
 ---
 
@@ -32,13 +32,13 @@ Not available through the MCP (use the web UI):
 Also not available:
 
 - Inspect the live AUT UI through the MCP. Use a browser tool for that.
-- Stop a running automated execution. `update_test_run` `END` closes a manual run, including a Run with AI session on it.
+- Stop a running automated execution. `update_test_run` `END` closes a manual run and its Run with AI session.
 - Guarantee that Run with AI finishes. The platform can block or fail a run.
 - Run manual cases through the automated lane.
 - Look up a run by its UI order number. Use `list_executions` and `read_execution`.
 - Return the signed-in user. No whoami tool exists. Omit `executor` in `create_test_run` to use the signed-in user.
 
-Read `references/capability-boundaries.md` when the scope is unclear. Read `references/write-policy.md` before any write. Read `references/execution-workflow.md` for the step order of a manual run and a Run with AI session. Read `references/testpak-and-run-with-ai.md` for the execution-mode table, the four ID spaces, lifecycle responses, environments, parallel runs and data-bound runs.
+Read `references/capability-boundaries.md` when the scope is unclear. Read `references/write-policy.md` before any write. Read `references/execution-workflow.md` for the step order of a manual run and a Run with AI session. Read `references/testpak-and-run-with-ai.md` for the execution-mode table, the four ID spaces, lifecycle responses, Agentic runs, parallel runs and data-bound runs.
 
 ## Resolve context
 
@@ -51,6 +51,8 @@ Ask only when several repositories fit equally, a required value is missing, or 
 ## Choose the lane
 
 Use the manual lane for manual cases, a manual suite, cases just created in Katalon, or any "Run with AI" request. Use the automated lane only for an automated suite or suite collection. A suite never mixes both types. If the user did not say manual or automated, ask before you call `create_test_run`.
+
+Since Release 2026-12-03 Run with AI creates an Agentic run. The web app starts one from Executions, Create, Create Agentic Test Run, or from Run with AI on a test case, a selection, or a suite. The manual run page no longer offers Run with AI. Through the MCP the path stays `create_test_run`, then `START` with `KATALON_AI`. Read the run back with `read_execution` and report the type it shows.
 
 A TestPak request is a manual run. Creating a suite alone does not create a TestPak. If the user only asks to create a run, call `create_test_run`, return the run link and its current status, and stop. Do not call `update_test_run` `START` and do not poll an AI session. A created run is not evidence that any test executed.
 
@@ -81,38 +83,43 @@ A TestPak is the manual run container. `update_test_run` drives it with one `upd
 - On an `unknown` outcome, read the run with `read_execution` before you retry. The other lifecycle outcomes are in `references/testpak-and-run-with-ai.md`.
 - A lifecycle stage is not a verdict. START and END never set a run to passed. An ended run can hold failed, blocked or skipped results, and its report can still be synchronizing.
 
-## Manual lane with Run with AI
+## Agentic run (Run with AI)
 
 1. Resolve the cases or suites. For a suite, call `read_test_suite`. For single cases, call `read_test_cases` with `test_case_ids` when the input is unclear or risky. Pass `content_type: "FLOW"` only when you need the steps.
 2. Call `read_auts` in the same turn, right before the run. Never reuse an AUT choice from an earlier turn. Reuse an explicit "skip AUT setup" or "no private access needed" answer from this conversation. An explicit skip wins over matching: omit both `aut_environment_id` and `default_aut_environment_url`, even when one environment matches. Reading `read_auts` does not authorize choosing an AUT. Do not configure one at `START`. The target must still be clear from the case steps or the user's words. Ask when it is not.
 3. Pick the AUT environment whose name or URL matches the target. If none exists and the user gave a URL, use it as `default_aut_environment_url`. Ask only when several AUTs fit equally.
-4. Ask the user for `browser_profile_mode` (`SHARED` or `SEPARATE`). Never infer it. The web UI opens with `SEPARATE` selected since 2026-10-29, and the tool still needs the user's answer. `SHARED` carries login state from case to case and can write to a live AUT. Separate runs in isolated browsers and can run in parallel. Shared runs the cases one after another. The environment is set by the organization, see "Run with AI environment".
+4. Ask the user for `browser_profile_mode` (`SHARED` or `SEPARATE`). Never infer it. The web UI opens with `SEPARATE` selected since 2026-10-29, and the tool still needs the user's answer. `SHARED` carries login state from case to case and can write to a live AUT. Since Release 2026-12-10 Shared keeps one browser session across the run's cases. A page reload can still drop typed values. The environment is set by the organization, see "Run with AI environment".
 5. If the AUT is not public, read `references/testcloud-and-private-aut.md` and settle the private-access choice before the run.
-6. After the consent preview, call `create_test_run` with `mode: "manual"` and a run name. See the tool schema for the `manual` fields. Do not pass `browser_version` or `os_version` unless the user gave them, and never pass `latest` there. Do not guess a version from memory. Beta builds are replaced at run time, see "Run with AI environment". Omit `executor`.
+6. After the consent preview, call `create_test_run` with `mode: "manual"` and a run name. See the tool schema for the `manual` fields. Do not pass `browser_version` or `os_version` unless the user gave them, and never pass `latest` there. Beta builds are replaced at run time, see "Run with AI environment". Omit `executor`.
 7. Call `update_test_run` with `update.action: "START"`, `execution_mode: "KATALON_AI"` and the user's `browser_profile_mode`. Use the platform `execution_id` of the run, never `manualExecutionId` or the UI order number. The preview already named this call.
-8. Call `read_manual_ai_session` once with the `manual_execution_id` and `session_id` that START returned, before you report any progress. Poll it until every case leaves TODO and IN_TESTING, or the platform returns a timeout or error. There is no push. Polling never launches a new session. Reuse a session you already know. Never call `create_manual_ai_session` as a retry over existing results.
+8. Call `read_manual_ai_session` once with the `manual_execution_id` and `session_id` that START returned, before you report any progress. Poll it until every case leaves TODO and IN_TESTING, or the platform returns a timeout or error. Polling never launches a new session. Reuse a session you already know. Never call `create_manual_ai_session` as a retry over existing results.
 9. Read the results (see "Read results") before you answer.
 
-`create_manual_ai_session` is the legacy launcher for a subset of cases. Use it only when the user asks for that subset and you did not call `START` on the run. Never call it before or after a `START` on the same run. It asks the user for `browser_profile_mode` and for `os` (`windows` or `linux`). Never default either. The organization's environment list still applies, so an `os` it does not allow can be refused.
+`create_manual_ai_session` is the legacy launcher for a subset of cases. Use it only when the user asks for that subset and you did not call `START` on the run. Never call it before or after a `START` on the same run. It needs `browser_profile_mode` and `os` (`windows` or `linux`) from the user. Never default either.
 
 ### Run with AI environment
 
-The organization sets which environments Run with AI may use. An admin can set a list, so what a user sees differs by organization. The rule covers the web UI and the MCP `START` call alike.
+An admin can set the environments Run with AI may use, so the picker differs by organization. The list covers the web UI and the MCP `START` alike.
 
 - No list set: Linux Chrome only, on the newest stable version, with no OS or browser picker.
 - List allows everything: the full picker.
 - List names pairs: only those pairs, and the first is the default. `latest` is rejected. A restricted run always pins a concrete stable version.
-- Windows and macOS rows need an organization with a Test Execution - Cloud desktop license. Native mobile without a license is refused with `TESTCLOUD_LICENSE_REQUIRED`. Read the error and tell the user.
+- Since Release 2026-12-03 Run with AI on any browser, Linux Chrome included, needs a Test Execution - Cloud license. The run is refused with "Run with AI requires a TestCloud license. Ask your organization admin to add one." A start from chat or the MCP is refused the same way. Check the license before the consent preview.
+- Windows and macOS rows also need a Test Execution - Cloud desktop license. Native mobile without a license is refused with `TESTCLOUD_LICENSE_REQUIRED`. Quote it to the user.
 - A beta browser build is replaced by the newest stable build of the same browser at run time. Do not promise a beta build.
-- A missing picker can mean "Linux Chrome only", not a bug. Do not offer an OS or browser the organization does not list. A 403 or "access denied" after a request for one version can mean that version is unavailable, not that the user lacks rights. Check the requested values first.
+- A missing picker can mean "Linux Chrome only", not a bug. Do not offer an OS or browser the organization does not list.
+- Since Release 2026-11-19 a refused environment names the reason and the usable environments. Quote both.
+
+`list_run_with_ai_environments` lists the allowed environments. It is not in every tool list yet, so use it only when your tool list shows it.
 
 Do not invent an environment field for `START`. Read the tool schema in your session.
 
 ### Parallel Run with AI
 
-- Only `SEPARATE` runs in parallel. `SHARED` runs the cases in order. Shared with a parallel limit can fail while the run prepares.
-- The web UI opens the parallel count at the number of selected cases and shows the effective maximum under it. The maximum is an organization and license setting. Do not state a fixed number.
-- The count never exceeds the Test Execution - Cloud licensed sessions for the environment type.
+- Only `SEPARATE` runs in parallel, each case in an isolated browser. `SHARED` runs the cases in order. Shared with a parallel limit can fail while the run prepares.
+- The web UI opens the parallel count at the number of selected cases and shows the effective maximum under it. Do not state a fixed number.
+- Since Release 2026-11-19 the count is capped at the Test Execution - Cloud license, and the dialogs stop a higher number.
+- The 2026-10-20 contract has no parallel field on `START`. If the session's `update_test_run` schema lists `max_parallel_cases`, pass only the number the user gave.
 - For several runs started in parallel, create one suite per run. Reusing one suite for several runs can mix cases. After each `create_test_run`, read the run and check it holds its own case.
 
 ### Data-bound cases
@@ -123,10 +130,6 @@ A manual case can be linked to a dataset. Only manual cases take datasets.
 - A placeholder with no value shows `(unresolved)` in the row. Report it as a data problem, not a product failure.
 - Ending the run early marks unfinished rows as skipped.
 - Dataset and per-row tools are not in every tool list yet. If your tool list has no dataset or run iteration tool, link datasets and read rows in the web UI. Do not invent a call.
-
-### Stopping a session
-
-To stop a Run with AI session, call `update_test_run` with `END`. It closes the whole run. If unfinished cases block the END, ask whether to skip them. Use `unfinished_cases: "SKIP"` only after an explicit yes.
 
 ## Manual lane by hand
 
@@ -180,6 +183,8 @@ Report these items:
 - For each passed case, check its prior result with `find_test_results`. Flag a pass that follows a recent failure, so a fix and a flake do not read the same.
 - Defects created or recommended.
 - Skipped cases and manual follow-up.
+- Since Release 2026-11-19 a case with no steps ends Blocked with "No test steps". Count it blocked and name it a test-asset gap. A step over 12,000 characters ends Blocked with a message that names the limit.
+- Agentic runs send no completion email, Slack notice, or email report yet, and have no timeout. Read the run later. Never promise a notice.
 - If every case passed, call `fetch_test_stability_metrics` with `filter_type: "EXECUTION"`, the `execution_id`, and `return_tests` set to `["FLAKY", "ALWAYS_FAIL", "NEW_FAILURE", "SLOW"]`. Without `return_tests` it returns metrics only. A suite with no failure history is an always-green risk to review. Treat an all-zero answer as unconfirmed, and cross-check with `find_test_results`.
 
 For a failed run, hand off to `analyze-failures`.
@@ -190,13 +195,13 @@ Before you file a defect, call `fetch_defects` with `filter: {"filter_type": "TE
 
 - Two kinds of "execution" ID exist: numeric TestOps IDs and Test Execution - Cloud strings. No tool converts one to the other.
 - `update_test_run` takes the platform `execution_id`. It rejects the UI order number and `manualExecutionId`.
-- `rerun_execution` is for an explicitly requested automated execution. Call `read_execution` first. An ID alone is no authorization. To start or resume a TestPak, use `update_test_run` `START`.
+- `rerun_execution` reruns only an automated execution the user asked to rerun. Call `read_execution` first. An Agentic rerun is a web action, see `references/executions-and-schedules.md`.
 - Four IDs name a manual run: `execution_id`, `manual_execution_id`, the UI order number and `execution_test_case_id`. Never swap them. `references/testpak-and-run-with-ai.md` says which call takes which.
 - `list_test_cloud_tunnels` needs `project_id`. Without it the call can fail with a project access error.
 - `update_test_results` succeeds only when the outcome is `applied` or `unchanged`.
-- Run with AI runs in a hosted browser that the organization's environment list allows. Linux Chrome is the default when no list is set. `browser_profile_mode` must come from the user.
 - `create_test_case` with AUTOMATED creates nothing. Suites reject a mix of manual and automated cases.
 - `delete_test_case` needs an explicit yes that names the case. Prefer `update_test_cases` or `move_test_case`.
+- Since Release 2026-12-10 Katalon AI chat in the web app no longer starts a TestPak. An MCP client still can, with `update_test_run` `START`.
 - The MCP is stateless. Carry IDs from call to call. Never rely on a prompt from the server.
 
 ---
@@ -211,7 +216,7 @@ _The reference material the skill points to is inlined below so this file is sel
 <!-- GENERATED from shared/references/capability-boundaries.md - edit the source -->
 # Katalon MCP Capability Boundaries
 
-Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-11-16, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
+Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-12-10, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
 
 Name tools by bare name, as written here. Clients add a prefix. Claude Code uses `mcp__<server>__<tool>`.
 
@@ -224,6 +229,7 @@ Workspace and discovery
 
 Requirements and ALM
 - `find_requirements`, `read_requirement`. Requirements are a read-only mirror of Jira or Azure DevOps.
+- The mirror can lag behind the live issue. Read `updatedAt` and say how old the synced copy is before you design from it. Since Release 2026-11-19, Katalon AI reads the live issue for synced records.
 - `find_test_cases_by_requirement`.
 - `manage_requirement_test_case_linkages` links or unlinks, many requirements to many cases, in one call.
 - `list_alm_integrations` returns the integration and connection IDs. `fetch_defects` shows the defects already linked to a result, a case, or an execution. `create_defect` files a new one.
@@ -240,6 +246,8 @@ Execution
 - `create_manual_ai_session` is the legacy launcher for a subset of cases. Prefer `update_test_run` with START and `KATALON_AI`.
 - `build_run_configuration`, `build_schedule`, `build_private_local_testing_config`.
 - `rerun_execution` reruns an automated execution.
+- Since Release 2026-12-03, Run with AI from a test case, a selection, or a suite creates an Agentic run. Reports can split runs by type, so keep AI results apart from hand-executed ones.
+- Since Release 2026-12-03, Run with AI on browsers needs a Test Execution - Cloud licence. Without one, a start from chat or the MCP is refused. Check the licence before the consent preview.
 - `list_schedule`, `read_schedule_detail`, `update_schedule_configuration`.
 
 Results and evidence
@@ -247,6 +255,14 @@ Results and evidence
 - `list_executions` (numeric TestOps IDs) and `list_execution_outputs` (TestCloud string IDs and artifact URLs).
 - `update_test_results` records a manual result or reviews an automated one.
 - `prepare_artifact_upload` and `confirm_artifact_upload` attach evidence up to 10 MiB.
+
+Run with AI evidence
+- `read_run_with_ai_evidence` returns the actions, locators, typed values, assertions, and runner reason of a finished Run with AI case. It is not in every tool list yet. Use it only if your tool list shows it. Otherwise use `read_manual_ai_session`, which gives step names and status only.
+
+Export and Azure DevOps push
+- `export_test_cases` starts a CSV or Word export task. `read_export_task` reads its status and file.
+- `list_ado_export_integrations`, `read_ado_export_options`, and `push_test_cases_to_ado` push test cases into Azure DevOps. A push needs a yes that names the cases and the integration.
+- These five tools are not in every tool list yet. Use them only if your tool list shows them. Otherwise use the web UI and say so.
 
 Quality metrics
 - `fetch_requirement_metrics`, `fetch_defect_metrics`, `fetch_test_case_metrics`, `fetch_test_configuration_metrics`.
@@ -282,6 +298,10 @@ Team memory (Kai)
 - The Manage Automated Schedule page. `list_schedule`, `read_schedule_detail`, and `update_schedule_configuration` cover schedule data. Use the UI for the page itself.
 - Report filters in the Test Results Analysis report (source, profile, and more filters). Use the UI.
 - Self-healing and Time Capsule. These are product features outside the MCP.
+- Rerun a finished Agentic run. It is a web action that creates a new Agentic run. `rerun_execution` covers automated executions only.
+- Create an Agentic schedule. Use the web form. Check `list_schedule` for Agentic schedules before you claim MCP coverage.
+- Read whether a feature turned on per organization is on. Ask the user.
+- Start a TestPak from Katalon AI chat. Since Release 2026-12-10, Katalon AI explains that an authorized MCP client can start one.
 - Create a defect without a failed test result ID and ALM integration details.
 
 ## Quirks every skill keeps
@@ -289,6 +309,7 @@ Team memory (Kai)
 - `delete_test_case` removes a case. Ask for a yes that names the case. Read back after the delete.
 - A test case name starts with a letter or digit. It accepts letters, digits, spaces, and `( ) . , _ -`. The characters `@ : /` are rejected. A `path` for a case starts with `Test Cases`. A folder path can contain `/`.
 - `create_test_case` with type AUTOMATED creates nothing. It returns guidance only.
+- Since Release 2026-11-19, `find_test_cases` returns Playwright test cases too. Filter by type when a count is for manual cases only.
 - `update_test_cases` with UPDATE_CONTENT replaces all steps. Send the complete step list and keep every Call Test Case step.
 - `manage_test_suite` rejects a suite that mixes MANUAL and AUTOMATED cases.
 - Two ID spaces both say "execution". TestOps uses a number. TestCloud uses a string. No tool converts one to the other. Never swap `list_executions` and `list_execution_outputs`. `update_test_run` takes the platform `execution_id`. It never takes `manualExecutionId` or the order number shown in the UI.
@@ -339,14 +360,17 @@ To set the AUT or private access on a run that exists, call `update_test_run` wi
 
 ### Run with AI
 
+The platform records the run as an Agentic run.
+
 1. Ask which `browser_profile_mode` to use, SHARED or SEPARATE. Never infer it. The web dialog has opened with Separate selected since 2026-10-29. SHARED carries login state across cases and can write to a live AUT, so say so when the user picks it.
-2. Check the environment. An organization allow-list governs which environments Run with AI may use, in the web UI and in the MCP start. With no allow-list, the run uses Linux Chrome only. With an allow-list, the user sees the full picker or a named list. Windows and macOS need a Test Execution - Cloud (formerly TestCloud) desktop licence. A beta browser build is replaced by the newest stable one. If the user asks for an environment that is not offered, say so. A 403 or "access denied" can mean this, so check the requested environment and version before you blame permissions.
-3. Parallel sessions. The default parallel count follows the number of selected cases. The dialog shows the effective maximum, which depends on the organization and the licence. Do not assume a fixed maximum. The tool contract names no parallel-limit field for Run with AI, so let the user set a limit in the dialog.
-4. Show the preview and wait for one yes, even when the user asked for Run with AI. That request selects the executor. It is not consent. The session drives a real browser against the real AUT. For a dataset-bound case, state the row count and that each row opens its own AI session.
-5. Call `update_test_run` with START and `execution_mode` set to `KATALON_AI`. Pass `browser_profile_mode`. Pass the AUT and private access in `configuration` when the run is not set up yet.
-6. Call `read_manual_ai_session` with the returned `manual_execution_id` and `session_id`. Call it once before you report any AI progress. Then poll it until no case is TODO or IN_TESTING. Back off between polls. Stop at a maximum wait you state to the user, then report the run as in progress with its IDs. Polling never launches a session.
-7. To close the run early, call `update_test_run` with END. It closes the whole run, including the AI session. Unfinished cases reject END by default. Ask whether to skip them. Use `unfinished_cases` set to `SKIP` only after an explicit yes. SKIP also stops hosted AI. Never retry a rejected END with SKIP on your own.
-8. Before you report a pass, read the case result with `find_test_results`. A pass that needed a retry in the same session is a pass on retry. A pass after a recent failure says so.
+2. Check the Test Execution - Cloud licence: Run with AI on any browser needs it since Release 2026-12-03. Without it the run is refused, and a start from chat or the MCP is refused the same way.
+3. Check the environment. An organization allow-list governs which environments Run with AI may use, in the web UI and in the MCP start. With no allow-list, the run uses Linux Chrome only. With an allow-list, the user sees the full picker or a named list. Windows and macOS need a Test Execution - Cloud (formerly TestCloud) desktop licence. A beta browser build is replaced by the newest stable one. If the user asks for an environment that is not offered, say so. A 403 or "access denied" can mean this, so check the requested environment and version before you blame permissions.
+4. Parallel sessions. The default parallel count follows the number of selected cases. The dialog shows the effective maximum, which depends on the organization and the licence. Do not assume a fixed maximum. The count is capped at the Test Execution - Cloud licence and the dialog stops a higher number. The 2026-10-20 contract has no parallel field on START. Pass `max_parallel_cases` only when the session's `update_test_run` schema lists it, with the user's number.
+5. Show the preview and wait for one yes, even when the user asked for Run with AI. That request selects the executor. It is not consent. The session drives a real browser against the real AUT. For a dataset-bound case, state the row count and that each row opens its own AI session.
+6. Call `update_test_run` with START and `execution_mode` set to `KATALON_AI`. Pass `browser_profile_mode`. Pass the AUT and private access in `configuration` when the run is not set up yet.
+7. Call `read_manual_ai_session` with the returned `manual_execution_id` and `session_id`. Call it once before you report any AI progress. Then poll it until no case is TODO or IN_TESTING. Back off between polls. Stop at a maximum wait you state to the user, then report the run as in progress with its IDs. Polling never launches a session.
+8. To close the run early, call `update_test_run` with END. It closes the whole run, including the AI session. Unfinished cases reject END by default. Ask whether to skip them. Use `unfinished_cases` set to `SKIP` only after an explicit yes. SKIP also stops hosted AI. Never retry a rejected END with SKIP on your own.
+9. Before you report a pass, read the case result with `find_test_results`. A pass that needed a retry in the same session is a pass on retry. A pass after a recent failure says so.
 
 ### Data-bound runs
 
@@ -361,7 +385,7 @@ A manual case can have a dataset bound to it. Run with AI on a bound case runs o
 3. Call `update_test_results` for each result the user gives you. Record only outcomes the user observed. Never copy a case status onto its steps. Use `all_steps_status` only when the user reports every step. Count a result as saved only when the outcome is `applied` or `unchanged`.
 4. For evidence, preview the file (filename, exact byte size, mime type, and that project members can see it) and get one confirmation. Then measure the exact file size in bytes. Call `prepare_artifact_upload`, upload the raw bytes to the signed URL without Platform credentials, then call `confirm_artifact_upload`. Attach only the `artifact_id`. The limit is 10 MiB per file and 3 files per case or step.
 5. Read the run back with `read_execution`. To find a run the user names by order number, call `list_executions` with a time window to find the numeric `execution_id`. No tool looks up a run by order number.
-6. To finish, call `update_test_run` with END. Apply the same unfinished-case rule as in Run with AI step 7.
+6. To finish, call `update_test_run` with END. Apply the same unfinished-case rule as in Run with AI step 8.
 
 ## Automated Run
 
@@ -377,7 +401,7 @@ A manual case can have a dataset bound to it. Run with AI on a bound case runs o
 
 ## Rerun
 
-Call `rerun_execution` only when the user asks to rerun an automated Studio, Katalon Test Execution - Local, or Test Execution - Cloud execution. Call `read_execution` first to confirm the type. An ID alone is no authorization. Confirm first. You can pass `job_targets` to rerun chosen cases. To start or resume a TestPak, use `update_test_run` with START.
+Call `rerun_execution` only when the user asks to rerun an automated Studio, Katalon Test Execution - Local, or Test Execution - Cloud execution. Call `read_execution` first to confirm the type. An ID alone is no authorization. Confirm first. You can pass `job_targets` to rerun chosen cases. To start or resume a TestPak, use `update_test_run` with START. An Agentic rerun is a web action that creates a new Agentic run. No MCP tool starts it.
 
 ## Result Reporting Template
 
@@ -404,7 +428,7 @@ Next actions:
 
 # Executions, schedules, rerun
 
-Read this when you must find a run, read or edit a schedule, or rerun an execution. Parameters follow the live tool schemas captured 2026-10-20. Web UI facts follow the product as reviewed 2026-11-16.
+Read this when you must find a run, read or edit a schedule, or rerun an execution. Parameters follow the live tool schemas captured 2026-10-20. Web UI facts follow the product as reviewed 2026-12-10.
 
 ## Two ID spaces
 
@@ -440,7 +464,15 @@ To create a schedule, build it with `build_schedule` and pass it in `schedule` o
 
 ### Two schedule pages in the web UI
 
-The word schedule names two different pages. Send the user to the right one.
+The word schedule names two different pages, and the web UI has two states. The Schedules page is turned on per organization and rolls out from Release 2026-12-10. Ask which one the user sees, then send the user to the right page.
+
+Where the Schedules page is on:
+
+- Executions, Schedules lists Agentic, Automated and Manual schedules. Filter by Type, Status and Next Run From.
+- The History tabs read RUNS and SCHEDULED RUNS. SCHEDULED RUNS lists runs grouped by date. The schedules themselves are on the Schedules page.
+- The Manage Automated Schedule button is gone from History.
+
+Elsewhere:
 
 - Manage Automated Schedule is a button at the top right of Executions History. It opens the schedule list: search by name, filter by Status (Active or Inactive), Repository and Next Run From, and a Create button. This is the page behind `list_schedule` and `update_schedule_configuration`.
 - The SCHEDULE tab next to RUN is a calendar-style list of runs grouped by date. It shows runs, not schedules.
@@ -456,15 +488,45 @@ Update steps:
 3. After one yes, call `update_schedule_configuration` once.
 4. Call `read_schedule_detail` again. Confirm each field changed.
 
+### Agentic schedules
+
+Since Release 2026-12-03 an Agentic run can repeat on a schedule.
+
+- The Create Agentic Test Run form has a Schedule button.
+- The schedule repeats by day, week or month. There is no hourly repeat.
+- An end date is required. End Never is not offered.
+- A per-organization run limit caps the occurrences of one schedule. The dialog shows the limit.
+- When the user asks Katalon AI for an Agentic schedule, it asks for the end date.
+
+`build_schedule` and `list_schedule` were captured before Agentic schedules existed. Check that `list_schedule` returns Agentic schedules before you claim MCP coverage. Otherwise send the user to the Schedules page. Do not build an Agentic schedule with `build_schedule` and `create_test_run`. That path creates an automated run.
+
+### Schedule actions in the web UI
+
+- On the Schedules page, Edit applies from the next run.
+- Run Now starts the schedule at once, as the person who clicks it.
+- Bulk activate and deactivate work on several selected schedules. For Automated schedules, `update_schedule_configuration` with `activeStatus` does the same through the MCP.
+- Through the API, Run Now by schedule ID returns 404 for a schedule in another project. This applies to Automated schedules too. Check the project before you read a 404 as a missing schedule.
+- Delete one upcoming occurrence from its run page. This works for Manual and Automated schedules. Agentic occurrence delete is not verified, so check it live before you promise it.
+
 ## Rerun
 
 `rerun_execution` reruns an automated Studio, Katalon Test Execution - Local or Test Execution - Cloud execution. It takes `execution_id`. You can pass `job_targets` to rerun only chosen test cases in chosen jobs (`jobId` to a list of `"<test path>/<test case name>"`).
 
 - Run it only when the user explicitly asks for a rerun. Call `read_execution` first to confirm the execution type. An ID alone is no authorization. No tool stops a running automated execution.
-- For a TestPak or manual run, use `update_test_run` `START` instead.
+- For a TestPak or manual run, use `update_test_run` `START` to continue unfinished cases. START does not retest finished cases. For an Agentic run, see "Agentic rerun".
 - A rerun uses Katalon Test Execution - Cloud minutes. Show a preview and get a yes first.
 - Never rerun an unchanged failing test only to get a green result. A rerun that passes after a failure is a flaky result. Report it as flaky.
 - After the call, find the new execution with `list_executions` and read its results.
+
+### Agentic rerun
+
+Since Release 2026-12-10 a finished Agentic run can be rerun in the web UI.
+
+- Start it from the History row menu, or from a schedule's TEST RUNS tab. Choose All or Selected cases.
+- It creates a new Agentic run labelled "Rerun of #" with the same configuration and AI settings. The original run does not change.
+- No MCP tool is known for it. `rerun_execution` is for automated executions. Send the user to the web action, then find the new run with `list_executions` and read it.
+- The runner may run the latest case content even when a version was pinned. Say so when the case changed after the first run.
+- A pass on rerun after a failure is flaky evidence. Report it as flaky.
 
 ## Bulk Configure and collection Run mode
 
@@ -472,6 +534,7 @@ These are web UI follow-ups. No MCP tool edits them, and `build_run_configuratio
 
 - On the Create Automated Test Run page, tick suites in the Selected Tests table. A Configure button opens "Edit selected test(s)". It sets the Execution profile and the Configuration (desktop and mobile browser, mobile native app, web services) for every selected suite at once. Save stays disabled until something changes.
 - When the selection holds collections, the collections tab adds Run mode: Keep existing (the default), Parallel or Sequential. The value applies to every selected collection only when the user changes it. Save stays disabled with only a configuration ticked and Run mode on Keep existing.
+- Since Release 2026-12-10 Create Manual Test Run takes several configurations, and its rows have a Configure environments action. Check it live before you promise it.
 - A suite with a Playwright profile shows fewer Advanced Settings. Only Private/Local Testing and Time-out remain.
 
 ## Retries in Additional KRE Arguments
@@ -588,7 +651,7 @@ Uploading and registering an app is a write. Preview it and get one yes first.
 
 # TestPak and Run with AI details
 
-Read this when you start, record, end or poll a manual run. `SKILL.md` has the order of steps. This file has the tables and the edge cases. Facts follow the web UI and the tool schemas as reviewed 2026-11-16. Check the schema in your session when a field is unclear.
+Read this when you start, record, end or poll a manual run. `SKILL.md` has the order of steps. This file has the tables and the edge cases. Web UI facts follow the product as reviewed 2026-12-10. Tool schema facts follow the review of 2026-11-16. Check the schema in your session when a field is unclear.
 
 ## Choose who executes
 
@@ -643,9 +706,21 @@ END with the default policy checks every pinned case in every environment. If wo
 
 The stage says where the run is in its lifecycle. The status says what the results add up to. START and END set the stage. Neither sets a pass. A run that has just ended can still be synchronizing. Read it again before you report the final counts. A header that still shows RUNNING after the last case finished is usually a short lag.
 
+## Agentic runs
+
+Since Release 2026-12-03 the platform records a Run with AI run as an Agentic run. Executions has a Type filter with Agentic, Automated and Manual. Use it to keep AI results apart from hand-executed ones.
+
+- Web start points: Executions, Create, Create Agentic Test Run, or Run with AI on a test case, a selection of cases, or a test suite.
+- The manual run page no longer offers Run with AI. Send a web user to one of the start points above.
+- MCP path: `create_test_run` with `mode: "manual"`, then `update_test_run` `START` with `execution_mode: "KATALON_AI"`. Read the run back with `read_execution` and report the type it shows. Do not report a type you did not read.
+- Since Release 2026-12-10 bulk Run with AI from Test Suites opens on AI Sessions and starts the runs. QE verified it with 3 suites and 5 parallel cases. Larger numbers are not verified.
+- Agentic runs send no completion email, Slack notice or email report yet, and have no timeout. Read the run later. Never promise a notice. When you poll, state the wait limit you use.
+- To rerun a finished Agentic run, see "Rerun" in `executions-and-schedules.md`.
+
 ## Run with AI details
 
 - START needs one browser environment on the run that the organization allows. See "Run with AI environment" in `SKILL.md`.
+- Since Release 2026-12-03 Run with AI on any browser, Linux Chrome included, needs a Test Execution - Cloud license. Without one the run is refused with "Run with AI requires a TestCloud license. Ask your organization admin to add one." A start from chat or the MCP is refused the same way. Check the license before the consent preview.
 - START launches the whole pinned run, or returns the existing AI session without resetting results. Use the returned `manual_execution_id` and `session_id` with `read_manual_ai_session`.
 - A pending state, an empty result list and TODO all mean unfinished. A running session does not prove a pass. Back off between polls and stop at a wait time you state.
 - Do not promise background monitoring unless a scheduler exists. If the turn cannot stay open, report the last observed state and how to check the same run again.
@@ -665,7 +740,9 @@ Per-row calls (`find_run_iterations`, `update_run_iteration`) and the dataset to
 
 ## Parallel runs through the MCP
 
-Create one suite per parallel run. After each `create_test_run`, read the run and check that it holds its own case, not a case from the run before. Confirm in the run page how many cases ran at once. The count is capped by the organization and the license.
+Create one suite per parallel run. After each `create_test_run`, read the run and check that it holds its own case, not a case from the run before. Confirm in the run page how many cases ran at once.
+
+Since Release 2026-11-19 the parallel count is capped at the Test Execution - Cloud license, and the run dialogs stop a higher number. The 2026-10-20 contract has no parallel field on `START`. If the session's `update_test_run` schema lists `max_parallel_cases`, pass only the number the user gave. Never pick a number for the user.
 
 ## Windows client certificates
 
@@ -688,7 +765,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -718,6 +795,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

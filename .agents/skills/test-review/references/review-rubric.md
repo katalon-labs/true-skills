@@ -7,6 +7,7 @@ Read this before you issue a verdict.
 - Three review lenses
 - Atomicity heuristic
 - Dataset-bound cases
+- Cases that Run with AI executes
 - Run-count floor
 - Verdict decision table
 - Output template
@@ -17,7 +18,7 @@ Read this before you issue a verdict.
 | Lens | Tools | What to flag |
 |---|---|---|
 | Coverage | `fetch_requirement_metrics`, `find_test_cases_by_requirement`, `fetch_test_configuration_metrics` | orphan requirements; under-covered browsers, platforms, and operating systems |
-| Quality | `fetch_test_case_metrics`, `read_test_cases`, `search` | dataset-bound cases that fail the dataset check; cases that fail the atomicity heuristic; missing negative or boundary variants; vague or non-observable expected results; duplicate coverage |
+| Quality | `fetch_test_case_metrics`, `read_test_cases`, `search` | dataset-bound cases that fail the dataset check; cases that fail the atomicity heuristic; missing negative or boundary variants; vague or non-observable expected results; duplicate coverage; cases that break the Run with AI case rules |
 | Reliability | `fetch_test_stability_metrics`, `find_test_results` | flaky cases; cases with erratic recent history; long-broken cases; suites with zero failures across their whole history, which gives no proof they can fail |
 
 ## Atomicity heuristic
@@ -52,6 +53,23 @@ For each case that uses `<<name>>` placeholders:
 
 A readiness gap here is a fix item. An unresolved placeholder in a smoke case is a Reject for pipeline, because the row fails before it tests anything.
 
+## Cases that Run with AI executes
+
+An Agentic run (Run with AI) follows each step as written. A case that a human tester can run may still block or fail on the runner for reasons that are not product bugs. Check each case that Run with AI executes against `references/ai-runner-case-rules.md`. Read the steps with `read_test_cases` and `content_type` `FLOW`.
+
+| Check | What to flag |
+|---|---|
+| Navigation in step 1 | Step 1 does not open the application URL, and the run has no AUT environment. Since Release 2026-12-10 such a case can stop at step 1 and ask for a navigation step. |
+| Location in each expected result | The expected result does not name where the value appears, for example "the Staging row shows Healthy". Since Release 2026-11-19 the runner checks the value in that exact place. |
+| Step length | A step is over 12,000 characters. It ends Blocked, and the case gets no per-step result and no AI failure analysis. |
+| Keyed Test Data | A step uses `{{key}}`, but its Test Data is a bare value. Write it as `key: value`, `key=value`, or JSON (since Release 2026-12-10). |
+| Fixed waits | A step says "wait N minutes" or similar. A poll-and-proceed step, kept apart from the check that follows, replaces it. |
+| "As before" | A step refers to another case or an earlier run. Each case names its own URL and data. |
+| SMS or authenticator OTP | A step needs a code from SMS, a phone, or an authenticator app. It ends Blocked with "Unsupported OTP" since Release 2026-12-10. |
+| Upload file | An upload step has no file attached to the case. |
+
+A fixed wait in a smoke case is a Reject for pipeline. The other findings are fix items. Hand the repairs to `test-maintenance`.
+
 ## Run-count floor
 
 Give a stability signal a floor before it drives a verdict. Label one or two failures over fewer than about 10 recent runs as **unconfirmed** and say so in the fix list. `fetch_test_stability_metrics` takes a lookback window (`from_date`, `to_date`) and has no minimum-run parameter. Count the runs per case with `find_test_results` and apply a floor of 10 unless the team states another floor.
@@ -67,6 +85,7 @@ If a stability tool returns zero flaky cases for a suite that has recorded failu
 | minor gaps | none | Approve with fixes |
 | critical orphan requirements | any | Reject for pipeline |
 | any | flaky in smoke or regression core | Reject for pipeline |
+| any | a smoke case that Run with AI executes has a fixed wait | Reject for pipeline |
 
 ## Output template
 

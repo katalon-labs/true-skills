@@ -15,6 +15,8 @@ Read this when the user wants coverage of whole journeys. A journey map groups c
 
 The result gives summaries and a `web_url`. Give the user the `web_url` when a visual review helps. Copy `map_id` unchanged into the next call. Pick the map whose tracked window matches the question. A map that is `generating` is not ready. A map in `error` needs a new build, after the user agrees.
 
+Since Release 2026-12-02, the platform blocks coverage gap analysis on an expired map. Skip expired maps when you look for coverage gaps. A map marked for review needs a person's review before its gaps count. Reading the map does not approve the review. Renaming a flow renames its linked cases, so a case name can change after generation.
+
 ## Read a map
 
 `get_truetest_journey_map` needs `project_id`, `client_code`, and `map_id`. It never changes anything. Viewing a map does not approve a review, retry failures, archive data, alter flows, or generate cases.
@@ -70,7 +72,7 @@ After a timeout with no `request_id`, call `search_truetest_journey_maps` with `
 
 Two tools compare two journey maps: `create_truetest_journey_map_gap_analysis` and `get_truetest_journey_map_gap_analysis`. They were announced in November 2026 and no live run confirmed them. Use them only if your tool list shows them. Otherwise use the web gap analysis flow and say so.
 
-1. The create tool needs the same project and AUT, and an ordered pair of map IDs, a primary map and a secondary map. Copy both IDs unchanged from `search_truetest_journey_maps`.
+1. The create tool needs the same project and AUT, and an ordered pair of map IDs, a primary map and a secondary map. Copy both IDs unchanged from `search_truetest_journey_maps`. Do not pass an expired map.
 2. Create is a write with a cost. It starts compute work. It also sends the same completion and failure emails as the web flow. Preview the project, AUT, both maps, and the email side effect. Get a yes. Call it once.
 3. A `submitted` status does not tell a new job from running work that the service reused. Say so to the user.
 4. Never retry on your own, after an error, a timeout, or a `submitted` answer. A retry can start a duplicate job and send duplicate emails.

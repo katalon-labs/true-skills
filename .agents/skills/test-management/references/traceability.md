@@ -58,6 +58,15 @@ Check these before you ask for confirmation.
 - `unlink` is destructive for traceability. Ask for a yes that names the links.
 - Never fabricate a requirement to case link. Link confirmed IDs only.
 
+## Web UI follow-ups
+
+Some checks and fixes are faster by hand in the web UI. Name them in the report when the MCP cannot do them.
+
+- **Orphan check by hand.** The Requirement filter on Test Cases lists the cases linked to a requirement (since Release 2026-11-19). Use it to spot-check an orphan count.
+- **Traceability in Azure DevOps.** Push to ADO creates Tested By links and keeps them, so the trace also shows in Azure DevOps.
+- **Import ADO Test Cases.** The import has a Validation step (since Release 2026-12-03). Each duplicate takes Update, Copy, or Create. The suite actions are Update suite, Create suite, and Folder only. Pick Update to avoid copies.
+- **Moves by drag.** Test cases and folders drag onto a folder. Read a moved case back the same way as after `move_test_case`.
+
 ## Read back
 
 For each changed requirement, call `find_test_cases_by_requirement` and compare with the plan. For each changed suite, call `read_test_suite`. For each moved case, call `read_test_cases` and check the folder path when the result shows it. Report each row as done, skipped, or failed.

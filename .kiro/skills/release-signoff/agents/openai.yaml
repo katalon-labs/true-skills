@@ -1,0 +1,11 @@
+interface:
+  display_name: "Katalon Release Sign-off"
+  short_description: "Record the QE sign-off per environment"
+  default_prompt: "Use $release-signoff to build the QE sign-off record for this release: staging regression, production smoke, gated items, and known issues."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "katalon-prod-mcp"
+      description: "Katalon True Platform MCP server"
+      transport: "streamable_http"
+      url: "https://platform.katalon.io/mcp"

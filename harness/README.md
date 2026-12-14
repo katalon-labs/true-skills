@@ -9,10 +9,12 @@ Two files let a model-free test, or a model run in isolation, exercise the skill
 | `mock-mcp/fixtures/<scenario>/<tool>.json` | Fixture answers. The `default` scenario covers all 74 tools. |
 | `mock-mcp/server.test.mjs` | `node:test` suite: list, valid call, invalid arguments, unknown tool, logging, stdio framing, HTTP. |
 | `mock-mcp/mcp.config.json` | Claude Code MCP config that points at the mock over HTTP on localhost. |
+| `release/release-diff.test.mjs` | `node:test` suite for `scripts/release-diff.mjs`: backticked tokens from a release note, the new, announced, retired, known and switch sections, and the `--strict` exit code. It uses an inline contract, not `docs/mcp-tools.json`. |
 
 ```bash
 node --test harness/mock-mcp/server.test.mjs      # unit tests, no network
 node harness/mock-mcp/server.mjs --check-fixtures  # every fixture file maps to a snapshot tool, default covers all
+node --test harness/release/release-diff.test.mjs  # release-note diff, no network
 ```
 
 ## Snapshot

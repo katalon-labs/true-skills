@@ -1,6 +1,6 @@
 ---
 name: Katalon TrueTest Journeys
-description: "Turns real user traffic captured by TrueTest into test coverage in Katalon True Platform (formerly TestOps). It finds sessions, reads or builds a journey map, compares flows with existing cases, and queues case generation for uncovered flows after approval. Use when coverage should follow what users actually do. Not for designing cases from a requirement (create-test-cases) or inventory cleanup (test-management). For the test lead."
+description: "Turns real user traffic captured by TrueTest into test coverage in Katalon True Platform (formerly TestOps). It reads sessions and journey maps, compares flows with existing cases, and queues cases for uncovered flows after approval. Use when coverage should follow what users actually do. Not for designing cases from a requirement (create-test-cases) or inventory cleanup (test-management). For the test lead."
 alwaysApply: false
 ---
 
@@ -43,7 +43,7 @@ Page through `list_` and `search_` results with `page_token` when the first page
 ## Journey map path
 
 1. Call `search_truetest_journey_maps` with `client_code` and the tracking environment. Filter by `status` `active` and by the tracked-data window the user cares about.
-2. Pick the map whose window covers the question. If none fits, offer to build one (step 5).
+2. Pick the map whose window covers the question. Since Release 2026-12-02, skip expired maps for coverage gaps. A map marked for review needs a person's review before its gaps count. Renaming a flow renames its linked cases. If none fits, offer to build one (step 5).
 3. Call `get_truetest_journey_map` with `map_id`. Add `flow_id` to read one flow with its linked cases. Pages and transitions come back as the full sets. The limits bound the size of one response. Follow the page token and the transition token to the end, each on its own, and stop on an empty page. Flows and steps have their own tokens too.
 4. Compare. For each flow, read what the map reports about coverage and linked cases. Then check the project with `find_test_cases` and `search` (`types` `["test_case"]`) for cases that the map does not link. Sort the flows into covered, partly covered, and uncovered. Rank the uncovered ones by traffic.
 5. Build a map only when no suitable map exists. `create_truetest_journey_map` starts an async job. Preview the tracking environment, the time range, any `session_attributes` and `url_keywords`, and the two flags `carry_over_annotations` and `compare_with_previous_map` (both default to true). Get a yes. Call it once. Report the result as queued.
@@ -56,7 +56,7 @@ Read `references/journey-maps.md` for paging, window choice, and how to read cov
 
 1. Call `search_truetest_sessions` with `project_id`, `client_code`, `start_time`, and `end_time`. Use the narrowest range that answers the question. It spans at most 31 days. Pass `tracking_environment_id` to get attributes, flow metadata, and the replay link.
 2. Narrow with `url_patterns`, `attributes`, `minimum_step_count`, and `maximum_step_count`. Use the `email` filter only when the user asks to locate that session, and prefer `session_id` when the user has one. The email value is personal data: never repeat it in the shortlist or the report.
-3. Call `get_truetest_session` on each candidate. Drop duplicates of one path, bots, and one-off errors.
+3. Call `get_truetest_session` on each candidate. Drop duplicates of one path, bots, and one-off errors. TrueTest replays related tabs and windows in order (since Release 2026-12-09).
 4. Build the shortlist table (see "Present before you generate").
 
 Read `references/session-selection.md` for filters, paging, and triage rules.
@@ -111,7 +111,7 @@ _The reference material the skill points to is inlined below so this file is sel
 <!-- GENERATED from shared/references/capability-boundaries.md - edit the source -->
 # Katalon MCP Capability Boundaries
 
-Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-11-16, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
+Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-12-10, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
 
 Name tools by bare name, as written here. Clients add a prefix. Claude Code uses `mcp__<server>__<tool>`.
 
@@ -124,6 +124,7 @@ Workspace and discovery
 
 Requirements and ALM
 - `find_requirements`, `read_requirement`. Requirements are a read-only mirror of Jira or Azure DevOps.
+- The mirror can lag behind the live issue. Read `updatedAt` and say how old the synced copy is before you design from it. Since Release 2026-11-19, Katalon AI reads the live issue for synced records.
 - `find_test_cases_by_requirement`.
 - `manage_requirement_test_case_linkages` links or unlinks, many requirements to many cases, in one call.
 - `list_alm_integrations` returns the integration and connection IDs. `fetch_defects` shows the defects already linked to a result, a case, or an execution. `create_defect` files a new one.
@@ -140,6 +141,8 @@ Execution
 - `create_manual_ai_session` is the legacy launcher for a subset of cases. Prefer `update_test_run` with START and `KATALON_AI`.
 - `build_run_configuration`, `build_schedule`, `build_private_local_testing_config`.
 - `rerun_execution` reruns an automated execution.
+- Since Release 2026-12-03, Run with AI from a test case, a selection, or a suite creates an Agentic run. Reports can split runs by type, so keep AI results apart from hand-executed ones.
+- Since Release 2026-12-03, Run with AI on browsers needs a Test Execution - Cloud licence. Without one, a start from chat or the MCP is refused. Check the licence before the consent preview.
 - `list_schedule`, `read_schedule_detail`, `update_schedule_configuration`.
 
 Results and evidence
@@ -147,6 +150,14 @@ Results and evidence
 - `list_executions` (numeric TestOps IDs) and `list_execution_outputs` (TestCloud string IDs and artifact URLs).
 - `update_test_results` records a manual result or reviews an automated one.
 - `prepare_artifact_upload` and `confirm_artifact_upload` attach evidence up to 10 MiB.
+
+Run with AI evidence
+- `read_run_with_ai_evidence` returns the actions, locators, typed values, assertions, and runner reason of a finished Run with AI case. It is not in every tool list yet. Use it only if your tool list shows it. Otherwise use `read_manual_ai_session`, which gives step names and status only.
+
+Export and Azure DevOps push
+- `export_test_cases` starts a CSV or Word export task. `read_export_task` reads its status and file.
+- `list_ado_export_integrations`, `read_ado_export_options`, and `push_test_cases_to_ado` push test cases into Azure DevOps. A push needs a yes that names the cases and the integration.
+- These five tools are not in every tool list yet. Use them only if your tool list shows them. Otherwise use the web UI and say so.
 
 Quality metrics
 - `fetch_requirement_metrics`, `fetch_defect_metrics`, `fetch_test_case_metrics`, `fetch_test_configuration_metrics`.
@@ -182,6 +193,10 @@ Team memory (Kai)
 - The Manage Automated Schedule page. `list_schedule`, `read_schedule_detail`, and `update_schedule_configuration` cover schedule data. Use the UI for the page itself.
 - Report filters in the Test Results Analysis report (source, profile, and more filters). Use the UI.
 - Self-healing and Time Capsule. These are product features outside the MCP.
+- Rerun a finished Agentic run. It is a web action that creates a new Agentic run. `rerun_execution` covers automated executions only.
+- Create an Agentic schedule. Use the web form. Check `list_schedule` for Agentic schedules before you claim MCP coverage.
+- Read whether a feature turned on per organization is on. Ask the user.
+- Start a TestPak from Katalon AI chat. Since Release 2026-12-10, Katalon AI explains that an authorized MCP client can start one.
 - Create a defect without a failed test result ID and ALM integration details.
 
 ## Quirks every skill keeps
@@ -189,6 +204,7 @@ Team memory (Kai)
 - `delete_test_case` removes a case. Ask for a yes that names the case. Read back after the delete.
 - A test case name starts with a letter or digit. It accepts letters, digits, spaces, and `( ) . , _ -`. The characters `@ : /` are rejected. A `path` for a case starts with `Test Cases`. A folder path can contain `/`.
 - `create_test_case` with type AUTOMATED creates nothing. It returns guidance only.
+- Since Release 2026-11-19, `find_test_cases` returns Playwright test cases too. Filter by type when a count is for manual cases only.
 - `update_test_cases` with UPDATE_CONTENT replaces all steps. Send the complete step list and keep every Call Test Case step.
 - `manage_test_suite` rejects a suite that mixes MANUAL and AUTOMATED cases.
 - Two ID spaces both say "execution". TestOps uses a number. TestCloud uses a string. No tool converts one to the other. Never swap `list_executions` and `list_execution_outputs`. `update_test_run` takes the platform `execution_id`. It never takes `manualExecutionId` or the order number shown in the UI.
@@ -288,6 +304,8 @@ Read this when the user wants coverage of whole journeys. A journey map groups c
 
 The result gives summaries and a `web_url`. Give the user the `web_url` when a visual review helps. Copy `map_id` unchanged into the next call. Pick the map whose tracked window matches the question. A map that is `generating` is not ready. A map in `error` needs a new build, after the user agrees.
 
+Since Release 2026-12-02, the platform blocks coverage gap analysis on an expired map. Skip expired maps when you look for coverage gaps. A map marked for review needs a person's review before its gaps count. Reading the map does not approve the review. Renaming a flow renames its linked cases, so a case name can change after generation.
+
 ## Read a map
 
 `get_truetest_journey_map` needs `project_id`, `client_code`, and `map_id`. It never changes anything. Viewing a map does not approve a review, retry failures, archive data, alter flows, or generate cases.
@@ -343,7 +361,7 @@ After a timeout with no `request_id`, call `search_truetest_journey_maps` with `
 
 Two tools compare two journey maps: `create_truetest_journey_map_gap_analysis` and `get_truetest_journey_map_gap_analysis`. They were announced in November 2026 and no live run confirmed them. Use them only if your tool list shows them. Otherwise use the web gap analysis flow and say so.
 
-1. The create tool needs the same project and AUT, and an ordered pair of map IDs, a primary map and a secondary map. Copy both IDs unchanged from `search_truetest_journey_maps`.
+1. The create tool needs the same project and AUT, and an ordered pair of map IDs, a primary map and a secondary map. Copy both IDs unchanged from `search_truetest_journey_maps`. Do not pass an expired map.
 2. Create is a write with a cost. It starts compute work. It also sends the same completion and failure emails as the web flow. Preview the project, AUT, both maps, and the email side effect. Get a yes. Call it once.
 3. A `submitted` status does not tell a new job from running work that the service reused. Say so to the user.
 4. Never retry on your own, after an error, a timeout, or a `submitted` answer. A retry can start a duplicate job and send duplicate emails.
@@ -417,7 +435,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -447,6 +465,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

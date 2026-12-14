@@ -29,7 +29,7 @@ Not available:
 - Show which runs or aliases use an app, or the UDID of a private device.
 - Change which environments Run with AI may use. An organization admin sets that list.
 - Run a test. Hand off to `execute-test`.
-- Open a live test session. Live testing is a web UI page, and starting one is billed.
+- Open a live test session. Live testing is a web UI page, and starting one is billed. Where Live Testing in manual runs is turned on per organization, a TestPak offers Start with Live Testing and Retest with Live Testing, and the session records into that run. It needs a Live Testing license.
 
 Read `references/write-policy.md` before any write.
 
@@ -88,7 +88,7 @@ Preparing an environment is not consent to run. `execute-test` shows the run pre
 
 - Choose `config_type` from the environment the user wants, not from the suite name. A suite named API can still run in a browser.
 - A mobile device with no uploaded app means a browser configuration. Use MOBILE_NATIVE only for an app run with a known app.
-- Run with AI does not use the catalog. The organization sets its environments. With no list set, it is Linux Chrome on the newest stable version. A list can add Windows or other pairs, and Windows and macOS need a Test Execution - Cloud desktop license. The first pair in the list is the default. Without a license, native mobile is refused with `TESTCLOUD_LICENSE_REQUIRED`. A beta browser build is replaced by the newest stable build of that browser. Run with AI still needs the AUT and any private access. See `references/browsers-and-devices.md`.
+- Run with AI does not use the catalog. The organization sets its environments. With no list set, it is Linux Chrome on the newest stable version. A list can add Windows or other pairs. Since Release 2026-12-03, Run with AI on any browser, Linux Chrome included, needs a Test Execution - Cloud license, and a start from chat or the MCP is refused without it. Windows and macOS also need a Test Execution - Cloud desktop license. The first pair in the list is the default. Without a license, native mobile is refused with `TESTCLOUD_LICENSE_REQUIRED`. A beta browser build is replaced by the newest stable build of that browser. Run with AI still needs the AUT and any private access. See `references/browsers-and-devices.md`.
 - `list_test_cloud_environments` returns up to 50 rows a page. Follow `page_token` until it is null. Linux Chrome and Firefox versions were refreshed in October 2026, so a cached list is stale.
 - Never guess `browser_version` or `os_version` for a manual run, and never pass `latest` there. Read real values from the catalog.
 - Device availability (BUSY) changes by the minute. A BUSY device is not an invalid choice for a later run.
@@ -175,7 +175,8 @@ An organization admin sets which environments Run with AI may use. The rule cove
 | List allows everything | The full picker. |
 | List names pairs | Only those pairs. The first is the default. `latest` is rejected and the run pins a concrete stable version. |
 
-- Windows and macOS rows need a Test Execution - Cloud desktop license. Native mobile without it is refused with `TESTCLOUD_LICENSE_REQUIRED`.
+- Since Release 2026-12-03, Run with AI on any browser, Linux Chrome included, needs a Test Execution - Cloud license. Without one the web UI says "Run with AI requires a TestCloud license. Ask your organization admin to add one." A start from chat or the MCP is refused. Check the license before you show the run preview.
+- Windows and macOS rows also need a Test Execution - Cloud desktop license. Native mobile without it is refused with `TESTCLOUD_LICENSE_REQUIRED`.
 - A beta build is replaced by the newest stable build of the same browser. For example, a request for a Windows Chrome beta runs on the newest stable Windows Chrome. Say this in the readiness summary.
 - Do not offer a pair the organization does not list. A missing picker can mean "Linux Chrome only", not a bug.
 - A 403 or "access denied" for one version can mean that version is unavailable. Check the requested values before you suspect permissions.
@@ -191,7 +192,7 @@ Live Testing has three tabs: Desktop Browser, Mobile Native App and Mobile Brows
 3. Start Test. Starting is billed. Ask the user before you open a session for them.
 4. A Private/Local Testing toggle is on the form. A link at the top right switches back to the old experience. Switching changes a saved user preference. Do not click it unasked.
 
-For an automated or Run with AI run, use the catalog and the rules above. Live testing does not feed a run.
+For an automated or Run with AI run, use the catalog and the rules above. A Desktop Browser live session does not feed a run. Where Live Testing in manual runs is turned on per organization, a TestPak offers Start with Live Testing and Retest with Live Testing, and that session records into the manual run. It needs a Live Testing license.
 
 ## Agents
 
@@ -257,6 +258,16 @@ Update (destructive: it redirects every run that uses the alias):
 5. Read back with `list_test_cloud_apps` and confirm the alias now points at the new target.
 
 IDs are strings in these payloads.
+
+## Permission and system alerts
+
+Since Release 2026-12-10, Run with AI answers Android permission alerts. A step such as `Answer the location alert with While using the app` works on Android.
+
+- iOS permission alerts are not covered.
+- The notification alert at first launch is not covered on either platform.
+- For those, pre-grant the permissions on the device or app, or drop the alert steps from the case.
+
+Run with AI on mobile browsers is not available yet.
 
 ## Delete an app
 
@@ -361,7 +372,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -391,6 +402,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

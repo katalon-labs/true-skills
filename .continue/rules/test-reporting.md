@@ -1,6 +1,6 @@
 ---
 name: Katalon Test Reporting
-description: "Writes quality reports for stakeholders outside QA from Katalon True Platform (formerly TestOps) data. It picks at most five metrics that answer the question asked, trends them across sprints or releases, and ends with a named ask. Use when someone presents quality at a steering committee, exec review, or quality business review. Not for the ship call on one release (release-analyze) or a pre-pipeline verdict (test-review). For the test manager and the test lead."
+description: "Writes quality reports for stakeholders outside QA from Katalon True Platform (formerly TestOps) data. It picks at most five metrics that answer the question, trends them across sprints or releases, and ends with a named ask. Use when quality goes to a steering committee, exec review, or quality business review. Not for the ship call on one release (release-analyze) or a pre-pipeline verdict (test-review). For the test manager and the test lead."
 alwaysApply: false
 ---
 
@@ -14,8 +14,10 @@ Use this skill when someone outside QA asks about quality and the answer must su
 
 Tool names are bare. Your client may add a prefix (Claude Code: `mcp__<server>__<tool>`).
 
-- **Available, with dates in the record.** `find_test_results`, `list_executions`, and `read_execution` return execution records. Use them for pass rate, failure counts, and run counts per period. `find_test_results` takes a COMMON filter whose `query.where` reaches `startTime`, `executionId`, `testSuiteId`, `testCaseId`, and `status`. Its EXECUTION filter walks one run's jobs. `find_iterations` gives the period spine. `list_executions` defaults to the last 24 hours, so set both `start_time` and `end_time` from the real current date for each period.
+- **Available, with dates in the record.** `find_test_results`, `list_executions`, and `read_execution` return execution records. Use them for pass rate, failure counts, and run counts per period. `find_test_results` takes a COMMON filter whose `query.where` reaches `startTime`, `executionId`, `testSuiteId`, `testCaseId`, and `status`. Its EXECUTION filter walks one run's jobs. `find_iterations` gives the period spine. `list_executions` defaults to the last 24 hours, so set both `start_time` and `end_time` from the real current date for each period. Windows of 30 days and longer work since Release 2026-12-10. An earlier `BACKEND_UNAVAILABLE` error on long windows is fixed.
 - **Available, as reads at call time.** `fetch_requirement_metrics` (an iteration only), `fetch_defect_metrics`, `fetch_test_case_metrics`, `fetch_test_configuration_metrics` (each takes a `filter` with a mandatory `filter_type` of `ITERATION`, `DATE_RANGE`, or `DEFAULT`), and `fetch_test_stability_metrics` (an execution or an iteration, plus optional `from_date` and `to_date`). See the tool schema for exact fields. The scope selects the data. It does not rewind the clock.
+- **Run types.** Since Release 2026-12-03 a run is Agentic, Automated, or Manual. Run with AI creates an Agentic run. Read the type with `read_execution` and split execution counts by type. Keep Run with AI results apart from hand-run results, and never add them into one pass rate.
+- **Notices.** Agentic runs send no completion email, Slack notice, or email report yet. A report cannot cite those notices as evidence. Read the run record instead.
 - **Available for linkage.** `fetch_defects` shows the defects linked to a result, a case, or an execution. A result with an empty `defects` list has no linked defect.
 - **Available for scope.** `list_projects`, `list_repositories`, `find_test_suites`, `read_test_suite`, `find_test_cases`, and `find_test_folders` show what each number counts.
 - **Not available.**
@@ -173,6 +175,8 @@ If the request is two questions, write two reports or ask which one matters on t
 | **Erratic history** | `find_test_results` per case across periods. Alternating outcomes with no code change. | a case whose result is not information | a cause. Hand it to `test-maintenance`. |
 | **Configuration coverage** | `fetch_test_configuration_metrics` against a target matrix the user supplies | which combinations ran | which combinations matter. The target matrix is an input, not a platform fact. |
 | **Triage share** | failed results from `find_test_results` (filter_type `EXECUTION`, `status` `FAILED`), then `fetch_defects` for the same execution. A result with an empty `defects` list has no linked defect. | how much of the red is understood | that the untriaged remainder is harmless, or that a linked defect is still open |
+| **Slow tests** | `fetch_test_stability_metrics` with `return_tests: ["SLOW"]`, once per iteration from `find_iterations` | that named cases got slower between iterations | an application performance regression, or which step got slower. Results carry no timing per step. Check step timing in the web UI or the run artifacts. |
+| **Run type split** | passed, failed, and blocked counts per run type (Agentic, Automated, Manual), with the type read from `read_execution`. Run types exist since Release 2026-12-03. | how much of the evidence came from Run with AI | that an AI pass equals a hand-run pass |
 | **Concentration** | any metric above, grouped by suite with `read_test_suite` or by folder with `find_test_folders` | where the problem lives | a root cause |
 
 Triage share needs a per-failure defect link, and `fetch_defects` gives it per result, case, or execution. Page the failed results to the end before you report a share, and report the denominator.

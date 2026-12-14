@@ -1,6 +1,6 @@
 ---
 name: Katalon Release Analyze
-description: "Assesses whether a Katalon True Platform (formerly TestOps) release, sprint, iteration, or suite is ready, from requirement, case, defect, stability, configuration, and execution data. It returns Ready, Ready with risk, or Not ready with a confidence level, the blockers, and the evidence. Use when someone must make or defend the ship call. Not for single failures (analyze-failures) or multi-release trends (test-reporting). For the test manager and the test lead."
+description: "Assesses whether a Katalon True Platform (formerly TestOps) release, sprint, iteration, or suite is ready from coverage, defect, stability, configuration, and execution data. It returns Ready, Ready with risk, or Not ready with confidence, blockers, and evidence. Use when someone must make or defend the ship call. Not for single failures (analyze-failures), the sign-off record (release-signoff), or multi-release trends (test-reporting). For the test manager and the test lead."
 alwaysApply: false
 ---
 
@@ -20,7 +20,7 @@ State the MCP boundary before you promise an assessment.
 
 - Available through the Katalon MCP: project and repository discovery, iterations, requirements, test cases, suites, executions and results, metrics on requirements, test cases, defects, and configurations, stability metrics, and the defects linked to results, cases, and executions.
 - Not available: creating a formal Test Plan entity, inspecting the live AUT UI, guaranteeing that a Run with AI session completes, a count of reopened defects or release-blocking flags (take them from the tracker), and judging product or business readiness beyond test evidence.
-- Web UI only: Release Health, Analytics and Trends, and Test Results Analysis. No MCP tool reads them. Point the person to them for a visual check. Analytics and Trends and Live Monitor take a multi-project filter (since late October 2026). Select All on a very large number of projects can leave widgets blank. Pick the projects instead.
+- Web UI only: Release Health, Analytics and Trends, and Test Results Analysis. No MCP tool reads them. Point the person to them for a visual check. Analytics and Trends and Live Monitor take a multi-project filter (since late October 2026). Select All on a very large number of projects can leave widgets blank. Pick the projects instead. Since Release 2026-12-10 Releases opens on Requirements, grouped by Release and Sprint. Use it for a hand check of scope and coverage gaps. Generate and Link start from a requirement row.
 - If MCP tools are unavailable, give only a framework and mark confidence Low until data is verified.
 
 Read `references/capability-boundaries.md` when capability scope is unclear.
@@ -70,7 +70,7 @@ Use the freshest data for the release. When you report a trend or a stability fi
 
 Two checks protect against bad data:
 
-- `list_executions` and `read_execution` use the numeric True Platform execution ID. `list_execution_outputs` uses the cloud (string) ID. Never swap them. `list_executions` defaults to the last 24 hours, so set both `start_time` and `end_time` from the real current date to cover the release.
+- `list_executions` and `read_execution` use the numeric True Platform execution ID. `list_execution_outputs` uses the cloud (string) ID. Never swap them. `list_executions` defaults to the last 24 hours, so set both `start_time` and `end_time` from the real current date to cover the release. Windows of 30 days and longer work since Release 2026-12-10.
 - A stability result with all zeros while results show failures was seen on one project in August 2026. Cross-check the counts against `find_test_results` before you call a suite stable.
 
 ## Key metrics
@@ -79,7 +79,7 @@ Report the metrics that are available and relevant:
 
 - Requirement coverage: total, covered, uncovered, linked test cases, and requirements without passing evidence.
 - Test coverage: total tests, automated and manual split, unexecuted, blocked, stale, and incomplete cases.
-- Execution health: latest executions, pass, fail, blocked, skipped, and not-run counts, pass rate, and failed P0 and P1 tests.
+- Execution health: latest executions, pass, fail, blocked, skipped, and not-run counts, pass rate, and failed P0 and P1 tests. Since Release 2026-12-03 a run is Agentic, Automated, or Manual. Keep Run with AI (Agentic) results apart from hand-run results.
 - Defect risk: unresolved critical and high defects by priority and severity, failed tests with linked defects (`fetch_defects`), and untriaged failures (failed results with no linked defect). Take release blockers and reopened counts from the tracker when the metrics omit them.
 - Stability: flaky tests, repeated failures, unstable suites or configurations, and the recent trend.
 - Configuration coverage: environments, browsers, devices, OS, execution profiles, and missing target combinations.
@@ -104,6 +104,7 @@ Never return `Ready` when any of these holds:
 - A failed P0 or P1 test matches a known environment signature (timeout, service outage, account or data issue) and `analyze-failures` has not confirmed an accepted environment cause. It stays an untriaged blocker.
 - A P0 or P1 test failed and then passed on an unmodified rerun. That is a stability risk under investigation.
 - Critical requirements have no tests or no passing evidence.
+- A P0 or P1 item in the release change list has no case or no run in the window (see the scope check in the gates reference).
 - Required target configurations are untested.
 - MCP data is unavailable or too incomplete to support confidence.
 
@@ -144,6 +145,8 @@ Recommend concrete next steps:
 - Resolve or accept named defects. Triage red results with `analyze-failures`.
 - Widen configuration coverage for missing release targets.
 - Upload external automation results with `upload-report` before the assessment.
+- For the signed record per environment (scope freeze, staging and production split, gated items), use `release-signoff`.
+- Items whose fix shipped without a retest go to `verify-fix`.
 - For a multi-release trend, use `test-reporting`.
 
 ---
@@ -158,7 +161,7 @@ _The reference material the skill points to is inlined below so this file is sel
 <!-- GENERATED from shared/references/capability-boundaries.md - edit the source -->
 # Katalon MCP Capability Boundaries
 
-Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-11-16, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
+Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-12-10, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
 
 Name tools by bare name, as written here. Clients add a prefix. Claude Code uses `mcp__<server>__<tool>`.
 
@@ -171,6 +174,7 @@ Workspace and discovery
 
 Requirements and ALM
 - `find_requirements`, `read_requirement`. Requirements are a read-only mirror of Jira or Azure DevOps.
+- The mirror can lag behind the live issue. Read `updatedAt` and say how old the synced copy is before you design from it. Since Release 2026-11-19, Katalon AI reads the live issue for synced records.
 - `find_test_cases_by_requirement`.
 - `manage_requirement_test_case_linkages` links or unlinks, many requirements to many cases, in one call.
 - `list_alm_integrations` returns the integration and connection IDs. `fetch_defects` shows the defects already linked to a result, a case, or an execution. `create_defect` files a new one.
@@ -187,6 +191,8 @@ Execution
 - `create_manual_ai_session` is the legacy launcher for a subset of cases. Prefer `update_test_run` with START and `KATALON_AI`.
 - `build_run_configuration`, `build_schedule`, `build_private_local_testing_config`.
 - `rerun_execution` reruns an automated execution.
+- Since Release 2026-12-03, Run with AI from a test case, a selection, or a suite creates an Agentic run. Reports can split runs by type, so keep AI results apart from hand-executed ones.
+- Since Release 2026-12-03, Run with AI on browsers needs a Test Execution - Cloud licence. Without one, a start from chat or the MCP is refused. Check the licence before the consent preview.
 - `list_schedule`, `read_schedule_detail`, `update_schedule_configuration`.
 
 Results and evidence
@@ -194,6 +200,14 @@ Results and evidence
 - `list_executions` (numeric TestOps IDs) and `list_execution_outputs` (TestCloud string IDs and artifact URLs).
 - `update_test_results` records a manual result or reviews an automated one.
 - `prepare_artifact_upload` and `confirm_artifact_upload` attach evidence up to 10 MiB.
+
+Run with AI evidence
+- `read_run_with_ai_evidence` returns the actions, locators, typed values, assertions, and runner reason of a finished Run with AI case. It is not in every tool list yet. Use it only if your tool list shows it. Otherwise use `read_manual_ai_session`, which gives step names and status only.
+
+Export and Azure DevOps push
+- `export_test_cases` starts a CSV or Word export task. `read_export_task` reads its status and file.
+- `list_ado_export_integrations`, `read_ado_export_options`, and `push_test_cases_to_ado` push test cases into Azure DevOps. A push needs a yes that names the cases and the integration.
+- These five tools are not in every tool list yet. Use them only if your tool list shows them. Otherwise use the web UI and say so.
 
 Quality metrics
 - `fetch_requirement_metrics`, `fetch_defect_metrics`, `fetch_test_case_metrics`, `fetch_test_configuration_metrics`.
@@ -229,6 +243,10 @@ Team memory (Kai)
 - The Manage Automated Schedule page. `list_schedule`, `read_schedule_detail`, and `update_schedule_configuration` cover schedule data. Use the UI for the page itself.
 - Report filters in the Test Results Analysis report (source, profile, and more filters). Use the UI.
 - Self-healing and Time Capsule. These are product features outside the MCP.
+- Rerun a finished Agentic run. It is a web action that creates a new Agentic run. `rerun_execution` covers automated executions only.
+- Create an Agentic schedule. Use the web form. Check `list_schedule` for Agentic schedules before you claim MCP coverage.
+- Read whether a feature turned on per organization is on. Ask the user.
+- Start a TestPak from Katalon AI chat. Since Release 2026-12-10, Katalon AI explains that an authorized MCP client can start one.
 - Create a defect without a failed test result ID and ALM integration details.
 
 ## Quirks every skill keeps
@@ -236,6 +254,7 @@ Team memory (Kai)
 - `delete_test_case` removes a case. Ask for a yes that names the case. Read back after the delete.
 - A test case name starts with a letter or digit. It accepts letters, digits, spaces, and `( ) . , _ -`. The characters `@ : /` are rejected. A `path` for a case starts with `Test Cases`. A folder path can contain `/`.
 - `create_test_case` with type AUTOMATED creates nothing. It returns guidance only.
+- Since Release 2026-11-19, `find_test_cases` returns Playwright test cases too. Filter by type when a count is for manual cases only.
 - `update_test_cases` with UPDATE_CONTENT replaces all steps. Send the complete step list and keep every Call Test Case step.
 - `manage_test_suite` rejects a suite that mixes MANUAL and AUTOMATED cases.
 - Two ID spaces both say "execution". TestOps uses a number. TestCloud uses a string. No tool converts one to the other. Never swap `list_executions` and `list_execution_outputs`. `update_test_run` takes the platform `execution_id`. It never takes `manualExecutionId` or the order number shown in the UI.
@@ -276,6 +295,7 @@ Use this reference to turn Katalon MCP quality data into a release readiness dec
 | Stability | Flaky, always failing, newly failing, and slow tests | `fetch_test_stability_metrics` with `return_tests` |
 | Configuration coverage | OS and browser coverage against the target matrix | `fetch_test_configuration_metrics` |
 | Execution health | Latest executions and per-result outcomes | `list_executions`, `read_execution`, `find_test_results` |
+| Release scope against test evidence | Change-list items, their cases, and the latest result per case in the window | `find_requirements`, `find_test_cases_by_requirement`, `search`, `find_test_results` |
 
 The metrics tools take an iteration, a date range, or both, as follows. `fetch_requirement_metrics` takes `iteration_type` and `iteration_name` only. The defect, test case, and configuration tools take a `filter` object with a mandatory `filter_type` (`ITERATION`, `DATE_RANGE`, or `DEFAULT`, which is the last 28 days). `fetch_test_stability_metrics` takes an `EXECUTION` or an `ITERATION` plus an optional `from_date` and `to_date`. It has no minimum-run parameter. `fetch_defect_metrics` returns `UNRESOLVED` defects unless you ask for `RESOLVED`, so a question about all defects needs two calls. State the iteration, date range, or window in the report.
 
@@ -283,7 +303,7 @@ The metrics tools take an iteration, a date range, or both, as follows. `fetch_r
 
 - Requirement coverage: total in-scope requirements, linked requirements, unlinked requirements, requirements with no tests, and requirements with no recent passing result.
 - Test coverage: total cases, automated and manual split when available, unexecuted tests, stale tests, and blocked tests.
-- Execution health: latest execution status, pass, fail, blocked, skipped, and not-run counts, pass rate, failed critical tests, and rerun status. A P0 or P1 test that failed and then passed on an unmodified rerun counts as a stability risk pending investigation. It is never a cleared blocker on its own.
+- Execution health: latest execution status, pass, fail, blocked, skipped, and not-run counts, pass rate, failed critical tests, and rerun status. A P0 or P1 test that failed and then passed on an unmodified rerun counts as a stability risk pending investigation. It is never a cleared blocker on its own. Report Agentic (Run with AI) results apart from Automated and Manual results.
 - Defect risk: unresolved defects, critical and high defects, defects linked to failed tests (`fetch_defects`), failed results with no linked defect, and unresolved release-blocking bugs. The metrics return distributions by priority and severity. Take reopened counts and blocking flags from the tracker.
 - Stability: flaky tests, repeated failures, recent pass and fail trend, and unstable configurations.
 - Configuration coverage: tested browsers, devices, environments, and OS combinations against the release target matrix.
@@ -296,6 +316,27 @@ Results are stale when they predate the latest build or the latest change to a l
 ## Requirement-based impact check
 
 Requirement links are the dependency map. For a release, run the cases linked to changed requirements first, then the rest of the regression set. After the cycle, record every case you would have skipped under that order that failed anyway. Report that count as the recall of the impact order. A recall below 100 percent means the links are incomplete, and the confidence drops.
+
+## Release scope against test evidence
+
+A coverage link shows that a case exists. It does not show that the case ran for this release. Compare the release change list with the results before the ship call.
+
+1. Take the change list. Call `find_requirements` with filter_type `ITERATION` or `RELATIVE`, and add the keys the user pastes.
+2. Find the cases per item with `find_test_cases_by_requirement`. If it returns none, call `search` with `types` `["test_case"]` and `include_documents: false`. Read a search hit before you count it.
+3. Read the latest result per case in the release window with `find_test_results`.
+4. Sort each item into one bucket: `tested and passed`, `tested and failed`, `case exists, not run`, `no case`, or `no testable surface (state the reason)`.
+
+Count the buckets in the readiness call:
+
+| Bucket | P0 or P1 item | Other item |
+|---|---|---|
+| `tested and passed` | Evidence | Evidence |
+| `tested and failed` | Blocker | Risk |
+| `case exists, not run` | Blocker | Risk |
+| `no case` | Blocker | Risk |
+| `no testable surface (state the reason)` | Name the reason | Name the reason |
+
+List every blocker by item key in Blocking Issues. Hand `no case` items to `create-test-cases` and not-run cases to `execute-test`.
 
 ## Suggested readiness decision
 

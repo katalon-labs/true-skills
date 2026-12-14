@@ -1,10 +1,10 @@
 ---
 name: true-platform-testing
-description: Routes Katalon True Platform (formerly TestOps) testing requests to the focused skill that owns the next step, and chains skills for a request such as requirement to cases to run to ship call. Use when one request spans several lifecycle stages, no skill is named, or the asker wants orienting first. Not for a request that names one task, such as create-test-cases or execute-test. For the manual tester, automation tester, test lead, and test manager.
+description: Routes Katalon True Platform (formerly TestOps) testing requests to the skill that owns the next step, and chains skills, for example requirement to cases to run to ship call. Use when a request spans several lifecycle stages, names no skill, or the asker wants orienting first. Not for a request that names one task, such as create-test-cases or execute-test. For the manual tester, automation tester, test lead, and test manager.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -27,10 +27,10 @@ Ask who is in front of you before you ask which stage they are in.
 
 | Role | Comes here to | Starts at | Then |
 |---|---|---|---|
-| Manual tester | turn a written requirement into cases and run them | `create-test-cases` | `execute-test`, `analyze-failures` |
+| Manual tester | turn a written requirement into cases and run them | `create-test-cases` | `execute-test`, `analyze-failures`, `verify-fix` |
 | Automation tester | turn cases into code, run it, and send the results to the platform | `test-case-to-playwright` | `playwright-execute`, `upload-report`, `test-maintenance` |
-| Test lead | scope the cycle, judge readiness, keep the suite healthy | `test-plan` | `test-review`, `test-management`, `release-analyze` |
-| Test manager | read coverage and risk, and call ship | `release-analyze` | `test-review`, `test-management`, `test-reporting` |
+| Test lead | scope the cycle, judge readiness, keep the suite healthy | `test-plan` | `test-review`, `test-management`, `release-analyze`, `release-signoff` |
+| Test manager | read coverage and risk, and call ship | `release-analyze` | `test-review`, `test-management`, `test-reporting`, `release-signoff` |
 
 "QA engineer" fits two roles. Ask which one. `get-started` and `platform-setup` fit every role. Run them first when the MCP is not connected or no default project is chosen. The synonyms for each role and the full intent-to-skill map are in `references/lifecycle-map.md`.
 
@@ -43,7 +43,7 @@ Ask who is in front of you before you ask which stage they are in.
 | 3 Manage | `test-management` | organize inventory, trace requirements |
 | 4 Review | `test-review` | verdict on coverage and quality before the pipeline |
 | 5 Execute | `test-environments`, `execute-test`, `playwright-execute`, `upload-report` | app, browser, device, or tunnel setup first, then manual, Run with AI, automated, Playwright, report upload |
-| 6 Analyze | `analyze-failures`, `release-analyze`, `test-reporting` | failure triage and defects, ship call, stakeholder summary |
+| 6 Analyze | `analyze-failures`, `release-analyze`, `test-reporting`, `verify-fix`, `release-signoff` | failure triage and defects, ship call, stakeholder summary, fix retest, sign-off record |
 | 7 Maintain | `test-maintenance` | repair flaky or broken cases and feed gaps back to plan |
 | Setup | `get-started`, `platform-setup`, `project-memory` | first run, connection, sign-in, tunnel diagnosis, saved team conventions, Agent Rules, the Sources switch |
 
@@ -96,8 +96,7 @@ If the client cannot load another skill, open that skill's instruction file in t
 
 ## Capability Boundary
 
-State the boundary before you promise a workflow. The MCP can run both manual and automated runs, start and end a TestPak (including hosted Run with AI) with `update_test_run`, rerun an automated execution, read and edit schedules, record manual results, upload evidence, manage Test Execution - Cloud apps and tunnels, work with TrueTest sessions and journey maps, search the Knowledge Base, and read the team's Kai memory. It cannot create requirements, create a formal Test Plan entity, stop a running automated execution, look up users, or inspect the live AUT. Datasets, Agent Rule writes, and bulk Configure are web UI or Katalon AI features with no tool in production tool lists yet. A tool that is not in your tool list does not exist for you: use the web UI and say so. The full list and the quirks every skill keeps are in `references/capability-boundaries.md`. Use a browser tool or Playwright to explore the AUT.
-
+State the boundary before you promise a workflow. The MCP can run both manual and automated runs, start and end a TestPak (including hosted Run with AI) with `update_test_run`, rerun an automated execution, read and edit schedules, record manual results, upload evidence, manage Test Execution - Cloud apps and tunnels, work with TrueTest sessions and journey maps, search the Knowledge Base, and read the team's Kai memory. Since Release 2026-12-03, Run with AI creates an Agentic run, and Run with AI on browsers needs a Test Execution - Cloud licence. It cannot create requirements, create a formal Test Plan entity, stop a running automated execution, look up users, or inspect the live AUT. Datasets, Agent Rule writes, and bulk Configure are web UI or Katalon AI features with no tool in production tool lists yet. A tool that is not in your tool list does not exist for you: use the web UI and say so. The full list and the quirks every skill keeps are in `references/capability-boundaries.md`. Use a browser tool or Playwright to explore the AUT.
 
 ## References
 

@@ -22,7 +22,7 @@ export const ROLES = ["manual tester", "automation tester", "test lead", "test m
 
 // Version stamped in every SKILL.md `metadata.version` and expected to equal the root
 // plugin.json version. Bump both together at release time.
-export const SKILL_VERSION = "0.6.0";
+export const SKILL_VERSION = "0.7.0";
 
 // Id of the MCP tool contract in docs/mcp-tools.json. Every SKILL.md carries it in
 // `metadata.mcp-contract`, so a reader can tell which docs capture the text was checked against.
@@ -106,11 +106,23 @@ export const INTERFACE = {
     prompt: "Triage this execution: product bug vs flaky vs environment, and what to file.",
     roles: ["manual tester", "automation tester"],
   },
+  "verify-fix": {
+    title: "Katalon Verify Fix",
+    short: "Retest a shipped fix with evidence",
+    prompt: "Verify that the fix for defect CEL-231 works on staging and write the verification note.",
+    roles: [],
+  },
   "release-analyze": {
     title: "Katalon Release Analyze",
     short: "Assess release testing readiness",
     prompt: "Assess whether this Katalon release is ready based on testing quality metrics.",
     roles: ["test manager", "test lead"],
+  },
+  "release-signoff": {
+    title: "Katalon Release Sign-off",
+    short: "Record the QE sign-off per environment",
+    prompt: "Build the QE sign-off record for this release: staging regression, production smoke, gated items, and known issues.",
+    roles: [],
   },
   "test-maintenance": {
     title: "Katalon Test Maintenance",
@@ -192,7 +204,9 @@ export const ORDER = [
   "test-case-to-katalon-studio",
   "playwright-execute",
   "analyze-failures",
+  "verify-fix",
   "release-analyze",
+  "release-signoff",
   "test-reporting",
   "test-maintenance",
   // Onboarding after install. Kept out of the first five so the Codex and Cursor
@@ -219,6 +233,7 @@ const WRITE_POLICY_SKILLS = [
   "truetest-journeys",
   "test-environments",
   "true-platform-testing",
+  "verify-fix",
 ];
 
 export const SHARED = {
@@ -230,7 +245,17 @@ export const SHARED = {
     "upload-report",
     "truetest-journeys",
     "true-platform-testing",
+    "release-signoff",
+    "verify-fix",
   ],
+  "ai-runner-case-rules.md": [
+    "create-test-cases",
+    "test-review",
+    "analyze-failures",
+    "test-maintenance",
+    "verify-fix",
+  ],
+  "defect-report.md": ["analyze-failures", "exploratory-charter", "verify-fix"],
   "istqb-coverage.md": ["create-test-cases"],
   "manual-test-case-format.md": ["create-test-cases"],
   "requirement-analysis.md": ["create-test-cases"],

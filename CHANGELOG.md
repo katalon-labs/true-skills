@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.7.0 (2026-12-14)
+
+### New skills
+
+- `release-signoff` builds the QE sign-off record for one release. It freezes the scope list with a timestamp, splits the staging regression run from the production smoke run, records flag-gated items as not run, maps each scope item to its latest result, lists known defects, and maps the `release-analyze` verdict to GREEN, AMBER, or RED. It runs nothing itself and hands a missing production smoke run to `execute-test`.
+- `verify-fix` retests a shipped fix on the environment that holds it. It reads the original evidence, finds or writes one repro case, runs it with one neighbor case after a single consent, and writes a verification note that names what the retest did not cover. It asks where the fix is deployed and never reads a merged pull request as a production release.
+
+### Agentic runs and schedules
+
+- Run with AI creates an Agentic run since Release 2026-12-03. `execute-test` names the lane "Agentic run (Run with AI)", gives the web start points (Create Agentic Test Run, a case, a selection, or a suite), and notes that the manual run page no longer offers Run with AI. The MCP path stays `create_test_run` plus `update_test_run` START with `KATALON_AI`.
+- Run with AI on any browser needs a Test Execution - Cloud licence since Release 2026-12-03, and a start from chat or the MCP is refused without it. A refused environment names its reason and the allowed environments. Parallel cases are capped at the licence.
+- `executions-and-schedules.md` describes the Schedules page and the older Manage Automated Schedule button side by side, Agentic schedules (day, week, or month, a required end date, a run limit per organization), Run Now, bulk activation, the cross-project 404, occurrence delete, and the Agentic rerun that creates a "Rerun of #" run.
+- Agentic runs send no completion email, Slack notice, or email report yet. `execute-test`, `test-reporting`, and `release-signoff` read the run state and do not promise a notice.
+
+### Failure analysis and evidence
+
+- `analyze-failures` lists blocked reasons that are not product defects: "No test steps", "Unsupported OTP", and a step over 12,000 characters. It treats the AI Failure Analysis on a blocked case as a hypothesis and cites the session video chapter of the failed step.
+- A Run with AI verdict audit reclassifies a failed precondition as blocked, marks a verification failure that earlier steps contradict as suspect, and sends fixed waits to `test-maintenance`.
+- `read_run_with_ai_evidence` is the first read for an AI failure when the session's tool list shows it. It is announced and not in every tool list yet, so `read_manual_ai_session` stays the fallback.
+- The new shared `defect-report.md` gives `analyze-failures`, `exploratory-charter`, and `verify-fix` one defect body: summary, environment, steps from sign-in, expected, actual, evidence, severity, and frequency. A filed description no longer falls back to the raw error message.
+
+### Test design for the AI runner
+
+- The new shared `ai-runner-case-rules.md` holds the authoring rules for cases that Run with AI executes: navigation first, the location of each expected value, steps under 12,000 characters, keyed per-step Test Data for `{{key}}`, attached upload files, OTP and dialog steps, no fixed waits, and self-contained cases. `create-test-cases`, `test-review`, `analyze-failures`, `test-maintenance`, and `verify-fix` share it.
+- `create-test-cases` adds `references/ai-feature-cases.md` for features that use a model: rubric oracles, must-not cases, and candidate lines that never become filed defects. It routes CSV and long-requirement drafting to Katalon AI in the web app, notes the Azure DevOps Acceptance Criteria mapping, and reads `updatedAt` before it designs from a synced requirement.
+- `test-review` checks AI-run cases against the shared rules. A fixed wait in a smoke case gives Reject for pipeline.
+
+### Data, environments, and setup
+
+- `test-data` documents `{{key}}` per-step Test Data, the `<<` key suggestions in the step editor, audited secret and variable edits, and attached upload files.
+- `test-environments` states the browser licence rule for Run with AI, Live Testing inside manual runs where it is turned on, and Android permission alerts. iOS alerts are not covered.
+- `platform-setup` records Codex sign-in with OAuth as fixed since Release 2026-12-03 and keeps `mcp-remote` as the fallback.
+- `project-memory` corrects the Custom Instructions text: retirement rolls out per account, and custom instructions keep working until it reaches the account.
+
+### Management, automation, and journeys
+
+- `test-management` counts the Playwright test cases that `find_test_cases` now returns, adds web follow-ups (Requirement filter, Tested By links on Push to ADO, the validation step of Import ADO Test Cases, .xlsx export), and lists the export and Azure DevOps push tools as announced and gated.
+- `test-case-to-playwright` and `test-case-to-katalon-studio` add the path from a passed Agentic session (Hand off to automation, turned on per organization, no QE pass yet). It reuses existing page objects, test objects, and keywords before it creates new ones.
+- `truetest-journeys` skips expired journey maps, waits for a person's review on maps that need it, and notes multi-tab replay.
+
+### Planning, review, reporting, and maintenance
+
+- `test-plan` and `release-analyze` add a release scope check. Each change-list item is tested and passed, tested and failed, has a case that did not run, has no case, or has no testable surface. A P0 or P1 item without a case or a run blocks Ready.
+- `release-analyze` points to Releases, Requirements for a hand check and keeps Run with AI results apart from hand-run results.
+- `test-maintenance` adds a slow-test watch from the `SLOW` category of `fetch_test_stability_metrics`. `test-reporting` adds slow tests and the run type split to its metrics. Long `list_executions` windows work since Release 2026-12-10.
+
+### Router and shared rules
+
+- `true-platform-testing` routes sign-off and fix retest requests, adds recipes R8 (release sign-off) and R9 (customer issue to verified fix), and lists seven announced tools in the tool index.
+- The shared write policy adds a workspace target guard. Before the first write, the agent checks that the session still sees the target project and repository, prints both IDs in the preview, and reads back in the same repository.
+- `capability-boundaries.md` is reviewed against release notes through 2026-12-10. It adds the requirement mirror lag, Agentic runs, the browser licence rule, and the gated export block.
+
+### Release process
+
+- `CONTRIBUTING.md` adds a per-release platform sync. Read the release notes since the last reviewed date, run `scripts/release-diff.mjs` over them, check the tools list when a signed-in session exists, update skills for shipped items only, and take the top open item from `docs/qe-roadmap.md` into the same release.
+- The new `scripts/release-diff.mjs` compares the tool names, announced names, retired names, and feature switches in a release note with `docs/mcp-tools.json`. Its test runs in the harness.
+- The new `docs/qe-roadmap.md` ranks the QE capabilities not built yet and lists platform items that will change skill text when they reach production.
+
+### MCP contract and validation
+
+- `docs/mcp-tools.json` is reviewed against release notes through 2026-12-10 and keeps the 74-tool count. Seven announced names join `unconfirmed`: `read_run_with_ai_evidence`, `list_run_with_ai_environments`, `export_test_cases`, `read_export_task`, `list_ado_export_integrations`, `read_ado_export_options`, and `push_test_cases_to_ado`. No signed-in capture ran, so `tools` and the contract id `katalon-docs-2026-10` are unchanged.
+- The descriptions of 19 skills are shorter so that the two new skills fit the 10,000-character budget. The total is 9,960 characters.
+
+### Evals and packaging
+
+- Routing cases cover the two new skills and their boundaries with `release-analyze` and `analyze-failures`. Workflow scenarios check that `verify-fix` asks where the fix is deployed and confirms before it runs, and that `release-signoff` writes nothing.
+- The pack version is 0.7.0 in the plugin manifests, the marketplaces, the Kiro Crew app, and each skill. The ChatGPT package holds 24 skills.
+
 ## 0.6.0 (2026-11-16)
 
 ### Run with AI and environments
