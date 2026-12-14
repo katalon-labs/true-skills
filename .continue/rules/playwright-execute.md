@@ -1,6 +1,6 @@
 ---
 name: Katalon Playwright Execute
-description: "Runs a Playwright test or suite, uploads the report to Katalon True Platform (formerly TestOps) with @katalon/playwright-reporter, and verifies the run landed. Use when the Playwright run has not happened yet and results must reach the platform with trace and error evidence. Not for an existing report or another framework (upload-report) or for converting cases to code (test-case-to-playwright). For the automation tester."
+description: "Runs a Playwright test or suite, uploads the report to Katalon True Platform (formerly TestOps) with @katalon/playwright-reporter, and verifies the run landed. Use when the Playwright run has not happened yet and results must reach the platform with traces. Not for an existing report or another framework (upload-report) or for converting cases to code (test-case-to-playwright). For the automation tester."
 alwaysApply: false
 ---
 
@@ -82,8 +82,9 @@ Capture evidence for every failure. See `references/playwright-katalon-reporting
 1. Call `list_executions` with a window that starts just before the upload. Set `start_time` and `end_time` from the real current date and time. It returns numeric TestOps IDs.
 2. Match by project, time, and test names.
 3. Call `read_execution`, then `find_test_results` with `filter: {filter_type: "EXECUTION", execution_id}`. Compare the counts with the local run.
-4. If the import is still running, call again at practical intervals, then report the state as importing.
-5. Without the MCP, read the upload output and say that platform verification is blocked.
+4. Since Release 2026-11-19, `find_test_cases` returns Playwright test cases. After the upload, confirm that the spec's cases appear. Filter by type when a count is for manual cases only.
+5. If the import is still running, call again at practical intervals, then report the state as importing.
+6. Without the MCP, read the upload output and say that platform verification is blocked.
 
 Give the best link you have: the one from the reporter, else one built from the read tools. If you only have the project link, say it is a fallback.
 
@@ -285,7 +286,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -315,6 +316,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

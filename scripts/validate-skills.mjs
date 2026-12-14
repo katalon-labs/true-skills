@@ -438,6 +438,8 @@ const TOOL_PREFIXES = [
   "find", "read", "create", "list", "get", "fetch", "update", "manage", "analyze", "build",
   "prepare", "confirm", "delete", "move", "duplicate", "link", "unlink", "rerun", "search", "stop",
   "schedule",
+  // `export`, `push`, and `resolve`: release notes in 2026-12 named tools with them. Keep in step with scripts/release-diff.mjs.
+  "export", "push", "resolve",
 ];
 const TOOL_SHAPE = new RegExp(`^(?:${TOOL_PREFIXES.join("|")})_[a-z0-9]+(?:_[a-z0-9]+)*$`);
 const IDENT = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;

@@ -1,6 +1,6 @@
 ---
 name: Katalon Create Test Cases
-description: "Designs manual test cases from a synced requirement key such as CEL-6, a pasted requirement, or captured TrueTest sessions. Then creates, updates, tags, and links them in Katalon True Platform (formerly TestOps) after a coverage and duplicate check. Use when a written requirement or real user behavior exists and cases do not. Not for unscripted exploration (exploratory-charter) or inventory cleanup (test-management). For the manual tester."
+description: "Designs manual test cases from a synced requirement key such as CEL-6, a pasted requirement, a CSV, or TrueTest sessions, then creates, updates, tags, and links them in Katalon True Platform (formerly TestOps) after a coverage and duplicate check. Use when a requirement or real user behavior exists and cases do not. Not for unscripted exploration (exploratory-charter) or inventory cleanup (test-management). For the manual tester."
 alwaysApply: false
 ---
 
@@ -36,6 +36,10 @@ Before any write:
 | A requirement key | `find_requirements` or `read_requirement`, then "Analyze the requirement" below. Read `customFields` too: acceptance criteria often live there. |
 | Free text or a pasted spec | Analyze it locally. Link only when a real requirement ID is known. |
 | Captured user sessions, a journey map, or one journey-map flow | `references/from-truetest-sessions.md` |
+| A CSV of cases, or a long requirement in the web app | Since Release 2026-12-03 Katalon AI drafts in the Test cases panel: about 60 drafts from 70 acceptance criteria, and one draft per CSV row. On staging, QE needed up to three tries for 50 rows. Count drafts against rows and send again if short. Regenerate replaces only pending drafts. Discard asks for a reason. The MCP path in this skill stays `create_test_case`. |
+| Azure DevOps test cases | The web Import ADO Test Cases flow has a Validation step. Pick Update, Copy, or Create for each duplicate, and Update suite, Create suite, or Folder only for suites. Pick Update to avoid copies. |
+
+For Azure DevOps, acceptance criteria reach `customFields` only when an admin maps Acceptance Criteria in Requirement Fields Mapping (Release 2026-12-03). A synced requirement can lag its source, so read `updatedAt` and say how old the copy is. Both notes are in `references/requirement-analysis.md`.
 
 ## Analyze the requirement
 
@@ -49,7 +53,7 @@ Rank first, then apply techniques.
 2. **Apply techniques as tools.** ISTQB techniques (equivalence partitioning, boundary values, decision tables, state transitions, use-case scenarios, error guessing, pairwise) help you find cases. They do not prove coverage is complete. Model-based views such as a state diagram or a journey map are equal tools.
 3. **State the gap.** Report what the design leaves uncovered and why. Never imply full coverage.
 
-The deliverable is plain platform test cases. Read `references/istqb-coverage.md` before creating cases from requirements, and `references/manual-test-case-format.md` before importing several cases.
+The deliverable is plain platform test cases. Read `references/istqb-coverage.md` before creating cases from requirements, and `references/manual-test-case-format.md` before importing several cases. For a feature that uses a model, read `references/ai-feature-cases.md`.
 
 ### Make each case atomic
 
@@ -77,6 +81,7 @@ Each case targets one validation condition (one acceptance line). It must still 
 - A step that calls another case uses the step `action` object (`type` `call`, `test_case_id`, `version`). Never write it as a plain step named "Call test case 12".
 - `update_test_cases` with `UPDATE_CONTENT` replaces all steps. Send the complete step list and keep Call Test Case steps. Omit `context` or include `expectedResult`. Never send `context: {}`.
 - `update_test_cases` also sets or clears tags, feature areas, and custom test types, and `origin` is read-only. The action names for these lists are not in the confirmed contract. Read the tool schema before the first call and use only the actions it lists. Each list clears on its own, so send an empty list only to clear it.
+- Cases that Run with AI executes follow `references/ai-runner-case-rules.md`. A step over 12,000 characters ends Blocked.
 - Katalon AI and other agents can report an update that did not land. Never trust the call result alone. Read the case back.
 
 ## Check existing cases
@@ -151,7 +156,9 @@ Read this when a project agent rule names a shared flow, or when a generated dra
 
 An agent rule is a project rule that an admin sets on the Agent Rules screen. Read the rules with `memory_list` and `memory_read`. A rule can say "start every case with the login case".
 
-Since the 2026-11-05 release, a Katalon AI draft gets one Call Test Case step at step 1 when such a rule applies. The step is a call action that points at the shared case, not a plain step. If the prompt names a call itself, the prompt wins over the rule.
+Since the 2026-11-05 release, a Katalon AI draft gets one Call Test Case step at step 1 when such a rule applies. The step is a call action that points at the shared case. It is never a plain step. If the prompt names a call itself, the prompt wins over the rule.
+
+Since Release 2026-12-10 a call step reports in the run like this. Its result rolls up every child step of the called case, for example "2 of 2 passed". The next step starts from the page where the called case ended. Write that next step from that page.
 
 ## Known gaps
 
@@ -169,6 +176,87 @@ These were open on 2026-11-13. Check for them in every draft.
 4. When you edit steps later, keep every call step. `UPDATE_CONTENT` replaces all steps and a replacement that drops a call is rejected.
 5. To remove a call step on purpose, use `REMOVE_STEPS` with the step number if your tool schema lists it. It needs one approval. If the schema does not list it, send the full remaining step list with `UPDATE_CONTENT` and name the removed call in the preview.
 6. A rule is a team convention. Quote it. Do not present it as a platform fact.
+
+### references/ai-feature-cases.md
+
+# Test cases for AI features
+
+Read this when the feature under test uses a model.
+
+A model can give a different answer to the same prompt on each run. A case that expects one exact string then passes or fails at random. Write the expected result as a rubric, and let the plan set how often the case runs.
+
+## Write the case
+
+1. Tag the case `ai-feature`. `create_test_case` and `update_test_cases` write tags since 2026-11-05, and a new tag name is created on the fly. Find the set later with the `tags` filter of `find_test_cases`.
+2. Write the expected result as MUST and SHOULD lines. Cite each line to an acceptance line, for example "MUST list only open orders (acceptance line 2)". Mark a line you inferred as CANDIDATE.
+3. Write one "must not" case per guardrail, for example "must not show another user's data".
+4. Write one case per connector or session state, for example signed in, signed out, connector linked, and connector missing.
+5. Take the repeat count from the plan. `test-plan` sets it. Name the count in the case description.
+
+## Prompt variants
+
+Put prompt variants in a dataset as rows only when the dataset tools are in your tool list. The tools are `find_datasets` and `manage_test_case_data`, and they are not in every tool list yet. Otherwise write one case per variant.
+
+## Results
+
+- A failed MUST line goes to normal failure triage.
+- A failed CANDIDATE line needs oracle review. Ask the owner whether the line holds. Do not file it as a defect.
+- A feature turned off for the organization makes the case end Blocked. Record it as Blocked. Do not record it as Failed.
+
+## Case table
+
+Keep these columns for each case in the plan or the description.
+
+| sample user prompt | expected behavior | must not do | regression link |
+|---|---|---|---|
+| "Summarize the failed runs from last week" | MUST name each failed run with its date (acceptance line 1). MUST say so when no run failed (acceptance line 3). SHOULD group runs by suite (CANDIDATE). | Must not invent a run. Must not include runs from another project. | Requirement CEL-6, and the defect filed when an earlier build invented a run |
+
+`test-review` holds the review checklist for suites that test AI features.
+
+### references/ai-runner-case-rules.md
+
+<!-- GENERATED from shared/references/ai-runner-case-rules.md - edit the source -->
+# Cases that Run with AI executes
+
+Read this when a case will run as an Agentic run (Run with AI), or when you review or repair one.
+
+The runner reads each step the way a new tester would. It does not know what the author assumed, and it does not read other cases. A case written for a human can fail on the runner for reasons that are not product defects. Each rule below names the release that set it.
+
+## Rules
+
+1. **Navigate first.** Step 1 navigates to the AUT URL, or the run has an AUT environment. Since Release 2026-12-10 a case with no application address can stop at step 1 and ask for a navigation step. Some cases with no address still run every step, so do not rely on either outcome.
+2. **Name where the value appears.** Each expected result names the place, for example "the Staging row shows Healthy". Since Release 2026-11-19 the runner checks the value in that exact place. If the words appear elsewhere on the page and the Staging row says something else, the step fails.
+3. **Keep each step under 12,000 characters.** Put long background in the description. An over-limit step ends Blocked with a message that names the limit. The case then gets no per-step result and no AI Failure Analysis. Shorten or split the step.
+4. **Key the per-step Test Data.** Write it as `key: value`, `key=value`, or JSON. Since Release 2026-12-10, `{{key}}` in the step reads that value. For example, Test Data `email: qa.user@example.com` with the step "Enter {{email}} in the Email field". A bare value with no key still fails.
+5. **Attach upload files.** Since Release 2026-12-03 the runner uploads a file that is attached to the test case. Attach the file to the case and name it in the step, for example "Upload invoice-sample.pdf in the Attachment field". Some upload pages still stop and ask for input. Treat that stop as a runner limit.
+6. **Keep device codes out.** Since Release 2026-12-10 a step that needs a code from SMS, a phone, or an authenticator app ends Blocked with "Unsupported OTP". Keep such steps in a manual case, or use a test bypass code from Test Data. Six-box OTP fields that take a typed code work.
+7. **Name the dialog and the answer.** Write "Accept the confirm dialog" or "Answer the location alert with While using the app". Since Release 2026-12-10 the runner answers alert, confirm, and prompt dialogs and Android permission alerts. iOS permission alerts and the notification alert at first launch are not covered yet. On iOS, pre-grant the permissions and leave those alert steps out.
+8. **One user goal per step.** Name the object and the data, for example "Add 2 units of Blue Mug to the cart". Do not describe screen locations or click paths such as "click the third icon at the top right".
+9. **No fixed waits.** Do not write "wait up to N minutes". Write a poll-and-proceed step, for example "Refresh the Orders page until order 1042 shows Shipped". Keep it apart from the check that follows.
+10. **Make the case self-contained.** Use an absolute URL and concrete data. Do not write "as before" or refer to another case in prose. When an agent rule names a shared sign-in case, use a Call Test Case step for it. Read the rules with `memory_list` and `memory_read`. The call is a step `action` object with `type` `call` and the target `test_case_id`.
+11. **Start after a call where the call ends.** Since Release 2026-12-10 a Call Test Case step reports every child step, for example "2 of 2 passed". The next step continues on the page where the called case ended. Write the next step from that page.
+12. **Do not trust typed values across a reload.** Since Release 2026-12-10 the Shared browser profile keeps one browser session across the cases of a run, so a sign-in held in session storage survives. A page reload can still drop typed values. Enter the value again after a reload.
+
+## Review check
+
+| Rule | What to flag | Severity |
+|---|---|---|
+| 1 | Step 1 is not navigation and the run has no AUT environment | Fix item |
+| 2 | An expected result names a value but not where it appears | Fix item |
+| 3 | A step over 12,000 characters | Fix item |
+| 4 | `{{key}}` with no matching key in Test Data, or a bare Test Data value | Fix item |
+| 5 | An upload step whose file is not attached to the case | Fix item |
+| 6 | A code from SMS, a phone, or an authenticator app | Fix item |
+| 7 | A dialog step with no answer named, or an iOS permission alert step | Fix item |
+| 8 | Screen locations, click paths, or several goals in one step | Fix item |
+| 9 | A fixed wait | Fix item. In a smoke case, Reject for pipeline |
+| 10 | "As before", a relative URL, placeholder data, or prose that points at another case | Fix item |
+| 11 | A step after a call that assumes a page other than where the called case ends | Fix item |
+| 12 | A check that needs a typed value to survive a page reload | Fix item |
+
+## Repair
+
+Fix a case with `update_test_cases` and the `UPDATE_CONTENT` action. The action replaces all steps, so send the full step list and keep every Call Test Case step. Preview the changes and get one confirmation for the set. Then read each case back with `read_test_cases` and `content_type` `FLOW`, and compare the steps with the preview.
 
 ### references/bulk-write-plan.md
 
@@ -223,7 +311,7 @@ Run every check before you ask for confirmation. Fix the plan, then re-run.
 <!-- GENERATED from shared/references/capability-boundaries.md - edit the source -->
 # Katalon MCP Capability Boundaries
 
-Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-11-16, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
+Contract source: the live Katalon True Platform MCP server, 74 tools, captured 2026-10-20. Notes were reviewed against release notes through 2026-12-10, live re-capture pending. Older docs pages list other names. If a tool named here is missing in your session, say so and use the closest tool your client discovered. Never call a tool name from memory. At session start, compare this list with the tools your client discovered. If they differ, trust the discovered set and say which names changed.
 
 Name tools by bare name, as written here. Clients add a prefix. Claude Code uses `mcp__<server>__<tool>`.
 
@@ -236,6 +324,7 @@ Workspace and discovery
 
 Requirements and ALM
 - `find_requirements`, `read_requirement`. Requirements are a read-only mirror of Jira or Azure DevOps.
+- The mirror can lag behind the live issue. Read `updatedAt` and say how old the synced copy is before you design from it. Since Release 2026-11-19, Katalon AI reads the live issue for synced records.
 - `find_test_cases_by_requirement`.
 - `manage_requirement_test_case_linkages` links or unlinks, many requirements to many cases, in one call.
 - `list_alm_integrations` returns the integration and connection IDs. `fetch_defects` shows the defects already linked to a result, a case, or an execution. `create_defect` files a new one.
@@ -252,6 +341,8 @@ Execution
 - `create_manual_ai_session` is the legacy launcher for a subset of cases. Prefer `update_test_run` with START and `KATALON_AI`.
 - `build_run_configuration`, `build_schedule`, `build_private_local_testing_config`.
 - `rerun_execution` reruns an automated execution.
+- Since Release 2026-12-03, Run with AI from a test case, a selection, or a suite creates an Agentic run. Reports can split runs by type, so keep AI results apart from hand-executed ones.
+- Since Release 2026-12-03, Run with AI on browsers needs a Test Execution - Cloud licence. Without one, a start from chat or the MCP is refused. Check the licence before the consent preview.
 - `list_schedule`, `read_schedule_detail`, `update_schedule_configuration`.
 
 Results and evidence
@@ -259,6 +350,14 @@ Results and evidence
 - `list_executions` (numeric TestOps IDs) and `list_execution_outputs` (TestCloud string IDs and artifact URLs).
 - `update_test_results` records a manual result or reviews an automated one.
 - `prepare_artifact_upload` and `confirm_artifact_upload` attach evidence up to 10 MiB.
+
+Run with AI evidence
+- `read_run_with_ai_evidence` returns the actions, locators, typed values, assertions, and runner reason of a finished Run with AI case. It is not in every tool list yet. Use it only if your tool list shows it. Otherwise use `read_manual_ai_session`, which gives step names and status only.
+
+Export and Azure DevOps push
+- `export_test_cases` starts a CSV or Word export task. `read_export_task` reads its status and file.
+- `list_ado_export_integrations`, `read_ado_export_options`, and `push_test_cases_to_ado` push test cases into Azure DevOps. A push needs a yes that names the cases and the integration.
+- These five tools are not in every tool list yet. Use them only if your tool list shows them. Otherwise use the web UI and say so.
 
 Quality metrics
 - `fetch_requirement_metrics`, `fetch_defect_metrics`, `fetch_test_case_metrics`, `fetch_test_configuration_metrics`.
@@ -294,6 +393,10 @@ Team memory (Kai)
 - The Manage Automated Schedule page. `list_schedule`, `read_schedule_detail`, and `update_schedule_configuration` cover schedule data. Use the UI for the page itself.
 - Report filters in the Test Results Analysis report (source, profile, and more filters). Use the UI.
 - Self-healing and Time Capsule. These are product features outside the MCP.
+- Rerun a finished Agentic run. It is a web action that creates a new Agentic run. `rerun_execution` covers automated executions only.
+- Create an Agentic schedule. Use the web form. Check `list_schedule` for Agentic schedules before you claim MCP coverage.
+- Read whether a feature turned on per organization is on. Ask the user.
+- Start a TestPak from Katalon AI chat. Since Release 2026-12-10, Katalon AI explains that an authorized MCP client can start one.
 - Create a defect without a failed test result ID and ALM integration details.
 
 ## Quirks every skill keeps
@@ -301,6 +404,7 @@ Team memory (Kai)
 - `delete_test_case` removes a case. Ask for a yes that names the case. Read back after the delete.
 - A test case name starts with a letter or digit. It accepts letters, digits, spaces, and `( ) . , _ -`. The characters `@ : /` are rejected. A `path` for a case starts with `Test Cases`. A folder path can contain `/`.
 - `create_test_case` with type AUTOMATED creates nothing. It returns guidance only.
+- Since Release 2026-11-19, `find_test_cases` returns Playwright test cases too. Filter by type when a count is for manual cases only.
 - `update_test_cases` with UPDATE_CONTENT replaces all steps. Send the complete step list and keep every Call Test Case step.
 - `manage_test_suite` rejects a suite that mixes MANUAL and AUTOMATED cases.
 - Two ID spaces both say "execution". TestOps uses a number. TestCloud uses a string. No tool converts one to the other. Never swap `list_executions` and `list_execution_outputs`. `update_test_run` takes the platform `execution_id`. It never takes `manualExecutionId` or the order number shown in the UI.
@@ -484,9 +588,9 @@ Use this format when you generate cases for Katalon True Platform.
 - Name: short, verb-led title. Use letters, digits, spaces, and `( ) . , _ -` only. The platform rejects `@ : /` in a name.
 - Description: one or two sentences about the behavior under test.
 - Pre-condition: environment, account, seed data, cart state, login state, AUT URL, and browser or device assumptions.
-- Test Steps: manual-style actions. Start with navigation when page context matters.
+- Test Steps: manual-style actions. Start with navigation to the AUT URL. A case that Run with AI executes must.
 - Expected Results: the observable outcome for each step.
-- Test Data: the concrete values used by the step, or `N/A`.
+- Test Data: the concrete values used by the step, written as `key: value` when the step reads them with `{{key}}`, or `N/A`.
 - Priority: P0 critical path, P1 important functional path, P2 secondary or edge path. The tool field `priority` takes LOW, MEDIUM, HIGH, or CRITICAL. Map P0 to CRITICAL, P1 to HIGH, and P2 to MEDIUM or LOW.
 - Requirement IDs: internal requirement IDs or source keys, when linking is requested.
 
@@ -497,6 +601,9 @@ Use this format when you generate cases for Katalon True Platform.
 - Put checks in Expected Results. Keep the action free of checks.
 - Avoid "verify everything looks correct". Say what must be visible or changed.
 - Split a long end-to-end flow when its setup makes a single failure hard to diagnose.
+- Name where the expected value appears.
+- Keep each step under 12,000 characters.
+- For a case that Run with AI executes, follow `references/ai-runner-case-rules.md`.
 
 ## Katalon Import Notes
 
@@ -555,7 +662,9 @@ Produce:
 ## Katalon Requirement Handling
 
 - Use `find_requirements` to search synced Jira or Azure DevOps requirements.
-- Use `read_requirement` for one requirement by source key or internal ID. Read `customFields` before you call a requirement thin. Acceptance criteria and steps to reproduce often live there, not in the description.
+- Use `read_requirement` for one requirement by source key or internal ID. Read `customFields` before you call a requirement thin. Acceptance criteria and steps to reproduce often live there and are missing from the description.
+- A requirement synced from Jira or Azure DevOps is a mirror that can lag. Read its `updatedAt` and say how old the synced copy is before you design from it. Since Release 2026-11-19 Katalon AI reads the live issue for synced records. The MCP returns the synced copy.
+- For Azure DevOps, acceptance criteria reach the platform only when an admin maps Acceptance Criteria in Configure Azure DevOps Integration, Requirement Fields Mapping (Release 2026-12-03). If `customFields` lacks them, ask the admin to map the field.
 - Use `find_test_cases_by_requirement` to see existing coverage. Pass exactly one of `requirement_id`, `key`, or `requirement_external_id`. Zero or several identifiers return a validation error.
 - Use `search` for domain context. Set `types` to `["requirement"]` for requirements. Leave `include_documents` on to include uploaded specification documents. A requirement hit is context. It is no coverage link.
 - Use `manage_requirement_test_case_linkages` with `action` set to `link` after the cases exist.
@@ -572,7 +681,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -602,6 +711,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

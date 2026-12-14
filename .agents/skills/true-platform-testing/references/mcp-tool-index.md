@@ -1,6 +1,6 @@
 # MCP tool index
 
-Every tool on the live Katalon True Platform MCP server, grouped by area. The server exposed 74 tools when last captured live, on 2026-10-20. This page was reviewed against release notes on 2026-11-16 and a live re-capture is pending. Parameters are in each tool's own schema. This page lists the job of each tool and the rule that most often goes wrong.
+Every tool on the live Katalon True Platform MCP server, grouped by area. The server exposed 74 tools when last captured live, on 2026-10-20. This page was reviewed against release notes through 2026-12-10 and a live re-capture is pending. Parameters are in each tool's own schema. This page lists the job of each tool and the rule that most often goes wrong.
 
 Class: R reads or builds a payload. W writes. C needs confirmation because it uses Test Execution - Cloud minutes, launches a hosted browser, queues generation, or reaches Jira or Azure DevOps. D is destructive and needs an explicit yes that names the target. Stage: 1 plan, 2 design, 3 manage, 4 review, 5 execute, 6 analyze, 7 maintain.
 
@@ -133,6 +133,13 @@ These names are not in every tool list yet. Use one only if your tool list shows
 | `update_run_iteration` | W | Set a verdict, mark, or defect on one or many iterations. Not in every tool list yet. | 5, 6 |
 | `create_truetest_journey_map_gap_analysis` | W, C | Start a gap analysis between two journey maps. Needs approval. It uses compute and sends emails. Owner skill: `truetest-journeys`. Not in every tool list yet. | 2 |
 | `get_truetest_journey_map_gap_analysis` | R | Read a gap analysis. Not in every tool list yet. | 2 |
+| `read_run_with_ai_evidence` | R | The actions, locators, typed values, assertions, and runner reason of a finished Run with AI case. Owner skill: `analyze-failures`. Not in every tool list yet. | 5, 6 |
+| `list_run_with_ai_environments` | R | The Run with AI environments the organization allows. It may be a Katalon AI tool only. Owner skill: `execute-test`. Not in every tool list yet. | 5 |
+| `export_test_cases` | W | Start a CSV or Word export task for test cases. Owner skill: `test-management`. Not in every tool list yet. | 3 |
+| `read_export_task` | R | The status and file of an export task. Not in every tool list yet. | 3 |
+| `list_ado_export_integrations` | R | The Azure DevOps integrations a push can target. Not in every tool list yet. | 3 |
+| `read_ado_export_options` | R | The options for an Azure DevOps push. Not in every tool list yet. | 3 |
+| `push_test_cases_to_ado` | W, C | Push test cases into Azure DevOps after a yes. Not in every tool list yet. | 3 |
 
 ## Team memory (Kai)
 

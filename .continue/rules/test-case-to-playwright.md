@@ -1,6 +1,6 @@
 ---
 name: Katalon Test Case to Playwright Script
-description: "Converts Katalon True Platform manual or requirement-linked test cases into Playwright TypeScript specs that follow the repository's page-object and fixture conventions and keep the Katalon case ID. Use when a manual case must become code, a Playwright framework needs scaffolding, or the work maps onto Playwright Test Agents. Not for running the suite (playwright-execute) or Studio projects (test-case-to-katalon-studio). For the automation tester."
+description: "Converts Katalon True Platform manual or requirement-linked test cases into Playwright TypeScript specs that follow the repository's page objects and fixtures and keep the case ID. Use when a manual case must become code, a Playwright framework needs scaffolding, or the work maps onto Playwright Test Agents. Not for running the suite (playwright-execute) or Studio projects (test-case-to-katalon-studio). For the automation tester."
 alwaysApply: false
 ---
 
@@ -60,6 +60,16 @@ For a new framework, use TypeScript with `playwright.config.ts`, `tests/`, `page
 ## Playwright Test Agents
 
 Playwright (1.56 and later) ships three agent definitions: planner, generator, and healer. The manual True case already is the plan, so skip the planner. Use the generator to write the spec, and call the healer only on one named failing test. Read `references/test-agents.md` before you use any of them. It covers setup, the seed test, and the healer guardrails.
+
+## From a passed Agentic session
+
+Since Release 2026-12-10, a passed AI session can show a Hand off to automation tab. The feature is turned on per organization and is off by default. It has no QE pass yet. Pick the framework there, and True Platform writes a prompt for the coding agent.
+
+Through the MCP, read the trace with `read_run_with_ai_evidence` and `response_format: "detailed"`. Pass the `manual_execution_id` or `manual_result_id` of the passed case. The trace holds the locators, typed values, and assertions of the run. The tool is not in every tool list yet. When the tool list does not show it, use `read_manual_ai_session`, which gives step names and status only.
+
+- Reuse the existing page objects and fixtures. Create a new one only when nothing matches. Report how many you reused and how many you created.
+- A trace is one passing path. Assert the case's expected results. Leave out incidental text that the agent saw on the page.
+- The generated prompt can count blank steps. Compare its step count with the case.
 
 ## Automation Design
 

@@ -5,15 +5,15 @@
   <img src="docs/images/art/hero-light.svg" alt="An agent guesses at requirement CEL-6, gets the skills folder, connects to the Katalon MCP, and returns linked cases" width="100%">
 </picture>
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-0f8461?style=flat-square)](LICENSE) ![22 skills](https://img.shields.io/badge/skills-22-0f8461?style=flat-square) [![Version 0.6.0](https://img.shields.io/badge/version-0.6.0-0f8461?style=flat-square)](CHANGELOG.md) ![Katalon MCP](https://img.shields.io/badge/runs%20on-Katalon%20MCP-0f8461?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0f8461?style=flat-square)](LICENSE) ![24 skills](https://img.shields.io/badge/skills-24-0f8461?style=flat-square) [![Version 0.7.0](https://img.shields.io/badge/version-0.7.0-0f8461?style=flat-square)](CHANGELOG.md) ![Katalon MCP](https://img.shields.io/badge/runs%20on-Katalon%20MCP-0f8461?style=flat-square)
 
-[Quickstart](#quickstart) · [Roles](#start-where-you-are) · [Skills](#skills) · [Lifecycle](#lifecycle) · [Install](#install) · [MCP limits](#mcp-capabilities) · [Build](#build-and-adapters) · [0.6.0](#changes-in-060)
+[Quickstart](#quickstart) · [Roles](#start-where-you-are) · [Skills](#skills) · [Lifecycle](#lifecycle) · [Install](#install) · [MCP limits](#mcp-capabilities) · [Build](#build-and-adapters) · [0.7.0](#changes-in-070)
 
 </div>
 
-A coding agent cannot see your test project. It guesses requirement keys and makes up suite names. These 22 skills tell it which [Katalon MCP](https://docs.katalon.com/katalon-platform/testops-mcp-server) tools to call and in what order. After you connect the MCP, the agent can read and change the real project in [Katalon True Platform](https://katalon.com) (formerly TestOps).
+A coding agent cannot see your test project. It guesses requirement keys and makes up suite names. These 24 skills tell it which [Katalon MCP](https://docs.katalon.com/katalon-platform/testops-mcp-server) tools to call and in what order. After you connect the MCP, the agent can read and change the real project in [Katalon True Platform](https://katalon.com) (formerly TestOps).
 
-- **What it is:** 22 testing skills, one folder each under [`skills/`](skills/). They cover plan, design, manage, review, execute, analyze, and maintain.
+- **What it is:** 24 testing skills, one folder each under [`skills/`](skills/). They cover plan, design, manage, review, execute, analyze, and maintain.
 - **Where it runs:** in the agent you already use. Claude Code, Codex, Cursor, Copilot, Kiro, Cline, Continue, Gemini CLI, Antigravity CLI, and any agent that reads [`AGENTS.md`](AGENTS.md).
 - **How it connects:** one MCP endpoint, `https://platform.katalon.io/mcp`, with browser OAuth and a workspace picker. You paste no token.
 - **What it will not do:** promise work the MCP cannot do. Each skill states its limits, and every write gets a preview and one confirmation first.
@@ -101,7 +101,9 @@ Not connected yet? Run [`platform-setup`](skills/platform-setup/SKILL.md), then 
 | [test-case-to-katalon-studio](skills/test-case-to-katalon-studio/SKILL.md) | Converts manual cases into Katalon Studio test cases and Groovy scripts. | automation tester |
 | [playwright-execute](skills/playwright-execute/SKILL.md) | Runs Playwright specs, sends the report with `@katalon/playwright-reporter`, and verifies the run landed. | automation tester |
 | [analyze-failures](skills/analyze-failures/SKILL.md) | Sorts failures into product defect, automation defect, and environment, and files ALM defects for real bugs. | manual tester, automation tester |
+| [verify-fix](skills/verify-fix/SKILL.md) | Retests a shipped fix on the environment that holds it with a repro case and one neighbor case, and writes a verification note. | manual tester, automation tester |
 | [release-analyze](skills/release-analyze/SKILL.md) | Reads coverage, stability, and defect data, and returns Ready, Ready with risk, or Not ready with reasons. | test manager, test lead |
+| [release-signoff](skills/release-signoff/SKILL.md) | Builds the QE sign-off record per environment: frozen scope, staging regression, production smoke, gated items, known issues, and a GREEN, AMBER, or RED status. | test lead, test manager |
 | [test-reporting](skills/test-reporting/SKILL.md) | Picks the few metrics that answer a stakeholder question and trends them across releases. | test lead, test manager |
 | [test-maintenance](skills/test-maintenance/SKILL.md) | Finds flaky and broken cases from stability history, repairs or regenerates them, and sends the gap list to planning. | automation tester, test lead |
 | [project-memory](skills/project-memory/SKILL.md) | Loads the conventions your team and you saved in project memory once at session start, and saves a new one only when you ask. | everyone, once |
@@ -158,7 +160,7 @@ The plugin bundles the skills and an `.mcp.json` that points at `https://platfor
 | Kiro | copy `.kiro/` (`.kiro/skills/` and `.kiro/settings/mcp.json`) | [connect.md](docs/connect.md#kiro) |
 | Cline | copy `.cline/skills/` | [connect.md](docs/connect.md#cline) |
 | Continue | copy `.continue/` (rules and `.continue/mcpServers/katalon.yaml`) | [connect.md](docs/connect.md#continue) |
-| Kiro Crew | install the app in [`apps/katalon-testing-skills/`](apps/katalon-testing-skills/README.md), which registers all 22 skills and the MCP server | bundled |
+| Kiro Crew | install the app in [`apps/katalon-testing-skills/`](apps/katalon-testing-skills/README.md), which registers all 24 skills and the MCP server | bundled |
 | Agent Plugins clients | load the repo root or `plugins/katalon-true-platform/` as an [Agent Plugins 1.0.0](https://agent-plugins.org/specification) plugin | bundled `mcp.json` |
 | Anything else | point the agent at [`AGENTS.md`](AGENTS.md) | root [`.mcp.json`](.mcp.json) |
 
@@ -179,7 +181,7 @@ npx -y mcp-remote@0.14.3 https://platform.katalon.io/mcp --transport http-first
 
 ## MCP capabilities
 
-Each skill names its limits up front, so the agent does not promise work the platform cannot do. The 74-tool list was captured from the live server on 2026-10-20. Platform release notes were reviewed on 2026-11-16.
+Each skill names its limits up front, so the agent does not promise work the platform cannot do. The 74-tool list was captured from the live server on 2026-10-20. Platform release notes were reviewed through 2026-12-10.
 
 **Through the MCP:** list projects and repositories, read requirements, search the Knowledge Base, create, update, and link test cases, manage suites and folders, create manual and automated runs, start, configure, and end a TestPak, start Run with AI, poll AI sessions, rerun an automated execution, read and edit schedules, record manual results, upload evidence, read results and quality metrics, use Test Execution - Cloud apps and tunnels, work with TrueTest sessions and journey maps, read the team's Kai memory, and file ALM-linked defects.
 
@@ -197,7 +199,7 @@ Some work lives in the product UI: object capture in Studio, custom fields, Git 
 The skill text lives once, in `skills/`. `node scripts/build-adapters.mjs` writes every agent folder, manifest, and MCP config from it, and CI fails when a generated file is stale.
 
 ```text
-skills/                              source, 22 skills
+skills/                              source, 24 skills
 shared/references/                   one copy of each shared reference, synced into skills/
 scripts/build-adapters.mjs           writes every adapter below
 plugins/katalon-true-platform/       Claude Code, Codex, and Cursor plugin   (generated)
@@ -210,14 +212,15 @@ apps/katalon-testing-skills/         Kiro Crew app                           (ge
 AGENTS.md  docs/connect.md           agent index and per-client MCP page     (generated)
 ```
 
-## Changes in 0.6.0
+## Changes in 0.7.0
 
-- Run with AI follows the organization browser allow-list and the licence rules for Windows and macOS. Skills explain parallel and Separate runs, and data-bound runs with one AI session per data row.
-- New dataset guidance in `test-data`, a dataset check in `test-review`, and Agent Rules and Sources guidance in `project-memory`.
-- Tags, feature areas, and custom test types are writable. Skills document the write gotchas: timed-out writes that land, `REMOVE_STEPS`, and the rule that `UPDATE_CONTENT` wipes steps on an incomplete list.
-- Sign-in covers the error envelope codes and MCP 2026-07-28 clients. Antigravity CLI is added to the install table.
+- Two new skills. `release-signoff` builds the QE sign-off record per environment. `verify-fix` retests a shipped fix and writes a verification note.
+- Run with AI creates an Agentic run and needs a Test Execution - Cloud licence on any browser. Skills cover the Schedules page, Agentic schedules, and the Agentic rerun.
+- New shared rules for cases that Run with AI executes, one defect body for every skill that files defects, and a workspace target guard before the first write.
+- `test-plan` and `release-analyze` check the release scope item by item. `test-maintenance` watches slow tests.
+- A per-release platform sync in CONTRIBUTING.md, with `scripts/release-diff.mjs` to compare release notes with the tool contract.
 
-The full list is in [CHANGELOG.md](CHANGELOG.md).
+The full list is in [CHANGELOG.md](CHANGELOG.md). Planned QE capabilities are ranked in [docs/qe-roadmap.md](docs/qe-roadmap.md).
 
 ## Contributing
 

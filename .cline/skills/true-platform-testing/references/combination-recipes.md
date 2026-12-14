@@ -31,7 +31,7 @@ Each recipe chains several skills into one play. A recipe gives the trigger, the
 ## R5 - Cross-lane trust check (stages 5, 6)
 - **Trigger:** "do not trust the AI pass, verify it against real automation."
 - **Skills:** `execute-test` (Run with AI) and `playwright-execute` (code lane), then `analyze-failures`.
-- **Tools:** `update_test_run` (START with `KATALON_AI`), `read_manual_ai_session`, a Playwright run with `@katalon/playwright-reporter`, then `find_test_results` on both.
+- **Tools:** `update_test_run` (START with `KATALON_AI`), `read_manual_ai_session`, a Playwright run with `@katalon/playwright-reporter`, then `find_test_results` on both. The verdict audit in `analyze-failures` reads the step evidence of each AI case. `read_run_with_ai_evidence` returns actions, locators, and the runner reason, but it is not in every tool list yet. Without it, use `read_manual_ai_session`.
 - **Stop when:** every critical case's AI verdict is checked against the code lane and each disagreement is recorded.
 - **Boundary:** an AI pass that the code lane contradicts is not a pass.
 
@@ -47,6 +47,20 @@ Each recipe chains several skills into one play. A recipe gives the trigger, the
 - **Tools:** `list_truetest_auts`, `list_truetest_tracking_environments`, `search_truetest_sessions`, `get_truetest_session`, `create_truetest_test_case_from_session`. For a journey-map flow, use `create_truetest_journey_map`, `get_truetest_journey_map`, then `create_truetest_test_case_from_flow`.
 - **Stop when:** the approved cases exist and the review verdict is issued.
 - **Boundary:** generation needs the user's approval and takes 1 to 25 sessions. Mask personal data before you quote a session.
+
+## R8 - Release sign-off (stages 5, 6)
+- **Trigger:** "sign off this week's release for QE."
+- **Skills:** `release-analyze`, `execute-test` (production smoke, after consent), `release-signoff`, then `verify-fix` for scope items without evidence.
+- **Tools:** `find_iterations`, `list_executions`, `read_execution`, `find_test_results`, `fetch_defects`, `fetch_defect_metrics`.
+- **Stop when:** the record carries a status and every scope item has an evidence status.
+- **Boundary:** flag states come from the user. Posting the record to Confluence or Slack is a connector step outside the MCP. `release-signoff` reads only. The production smoke run belongs to `execute-test`.
+
+## R9 - Customer issue to verified fix (stages 2, 5, 6)
+- **Trigger:** "support says this is fixed, prove it."
+- **Skills:** `verify-fix`, then `analyze-failures` when the retest fails.
+- **Tools:** `fetch_defects`, `find_test_results`, `create_test_case`, `create_test_run`, `update_test_run`, `read_manual_ai_session`.
+- **Stop when:** the verification note names the environment, the run, and what the retest did not cover.
+- **Boundary:** merged is not deployed, so ask which environment holds the fix. The MCP cannot move the Jira or Azure DevOps ticket. Mask personal data from the customer report.
 
 ## Composition rule
 

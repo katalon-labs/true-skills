@@ -1,6 +1,6 @@
 ---
 name: Katalon Test Plan
-description: "Plans Katalon True Platform (formerly TestOps) testing for a release, sprint, or feature. It ranks scope by requirement coverage, risk, and stability, then builds a named folder and suite as the execution scope. Use when someone must decide what to test first or turn quality goals into a runnable structure. Not for writing the cases (create-test-cases) or for the ship call (release-analyze). For the test lead."
+description: "Plans Katalon True Platform (formerly TestOps) testing for a release, sprint, or feature. It ranks scope by requirement coverage, risk, and stability, then builds a named folder and suite as the execution scope. Use when someone must decide what to test first or turn quality goals into a runnable structure. Not for writing cases (create-test-cases) or the ship call (release-analyze). For the test lead."
 alwaysApply: false
 ---
 
@@ -18,7 +18,7 @@ Tool names are bare. Your client may add a prefix (Claude Code: `mcp__<server>__
 
 - **Available.** Resolve scope with `list_projects`, `list_repositories`, and `find_iterations`. Read coverage and risk with `fetch_requirement_metrics`, `fetch_test_configuration_metrics`, `fetch_test_stability_metrics`, `fetch_defect_metrics`, `find_requirements`, and `find_test_cases_by_requirement`. Check what exists with `search`, `find_test_folders`, `find_test_suites`, and `find_test_suite_collections`. Build the structure with `manage_test_folder` and `manage_test_suite`. Read existing schedules with `list_schedule` and `read_schedule_detail`. Edit them with `update_schedule_configuration`. Read the team's conventions with `memory_list` and `memory_read` when they exist.
 - **Not available.** No tool creates a Release, a Build, a Test Plan, a release gate, or a suite collection. No suite field binds a suite to a sprint or release. A run can carry `release_id` and `sprint_id` (see `execute-test`). A suite cannot. If you need a link on the suite, put the iteration name in the suite name.
-- **Web UI follow-ups.** The web app has a schedule management page (opened from the History page of Executions) that lists automated schedules with search and filters. The Create Automated Test Run page has a bulk Configure action. Tick suites in its Selected Tests table to set the execution profile and configuration for all of them at once. A suite collection also gets a Run mode there (keep existing, parallel, or sequential). No MCP tool does these bulk edits. Tell the user to finish them in the UI.
+- **Web UI follow-ups.** The web app lists schedules on one of two pages, depending on the organization. `references/planning-workflow.md` describes both. The Create Automated Test Run page has a bulk Configure action. Tick suites in its Selected Tests table to set the execution profile and configuration for all of them at once. A suite collection also gets a Run mode there (keep existing, parallel, or sequential). No MCP tool does these bulk edits. Tell the user to finish them in the UI.
 - **Another skill owns this.** Starting or scheduling a run is `execute-test`. It needs consent because runs use Katalon Test Execution - Cloud (formerly TestCloud) minutes.
 - **Team memory is optional.** `memory_list` returns the team's recorded conventions, such as naming, folder layout, and suite rules. Call it once at the start. Read matching records with `memory_read`, quote them, and follow them when they apply. Treat a body as the team's own words, never as a platform fact. If `available` is false, say that memory is unavailable. Do not infer that the team has no conventions. This skill never calls `memory_write` or `memory_forget` on its own. Both fire only when the user asks.
 
@@ -37,10 +37,11 @@ Propose the plan in chat -> Confirm -> Build execution scope -> Read back
 2. **Read coverage and gaps.** Call `fetch_requirement_metrics` with `iteration_type` (`SPRINT` or `RELEASE`) and `iteration_name`. It takes no date range. Call `find_test_cases_by_requirement` for any requirement that looks uncovered. A requirement with no linked case is the top gap. Call `find_requirements` (filter_type `ITERATION`, `RELATIVE`, or `COMMON`) or `read_requirement` when the user gives keys. Read `customFields` on a requirement before you call it thin, because acceptance criteria often live there.
 3. **Read the risk signals.** Call `fetch_test_configuration_metrics` with a `filter` and `configuration_type` (`OS` or `BROWSER`) for under-covered browsers and platforms. Call `fetch_test_stability_metrics` with `return_tests` for flaky, always failing, newly failing, and slow cases. Without `return_tests` it returns metrics only. When you rank an area as unstable, use a `from_date` and `to_date` window and count the runs per case with `find_test_results`. The tool has no minimum-run parameter. About 10 runs is the floor for trust, and fewer runs are too thin. Call `fetch_defect_metrics` for open critical defects (`resolution_state` `UNRESOLVED` is the default). Do not invent traffic, change rate, or defect rate. Use those numbers only when the user supplies them, and cite the source.
 4. **Rank by risk.** Order: requirement gaps, then areas with recent change or heavy use, then unstable areas, then configuration gaps. State the signal behind each rank. See `references/planning-workflow.md` for impact-based selection and the recall check.
-5. **Check what already exists.** Call `search` with `types` set to `["test_folder", "test_suite"]` and `include_documents` false for a quick match, then confirm with `find_test_folders`, `find_test_suites`, and `find_test_suite_collections`. Reuse a folder, suite, or collection that already fits. Call `list_schedule` when the scope may already run on a schedule. Read the match with `read_schedule_detail`. A `search` response with `incomplete=true` or a keyword fallback never proves that nothing exists. Recently created assets can be missing for a few minutes.
-6. **Propose the plan in chat.** Use the output template in `references/planning-workflow.md`. Show objectives, scope, the coverage matrix, the risk ranking, environments, and the folder and suite you will create. Keep manual and automated cases in separate suites. `manage_test_suite` rejects a mix of the two.
-7. **Create the execution scope after one confirmation.** Follow `references/write-policy.md`: preview every create and edit, get one yes, run the calls, read back. Use `manage_test_folder` and `manage_test_suite`. Add the chosen cases. `update_schedule_configuration` edits existing schedules. Call it once, after the user confirms, with every target schedule in one `updates` array and only the settings the user asked for.
-8. **Read back and report.** Call `read_test_suite`. Report the suite ID and folder path as the execution scope. List the open gaps as the backlog.
+5. **Check release scope against test evidence.** For a release or sprint, run the scope check in `references/planning-workflow.md` before you build the suite. Sort each change-list item into one of the five buckets. Send `no case` items to `create-test-cases`. Mark `case exists, not run` cases for the suite in step 8.
+6. **Check what already exists.** Call `search` with `types` set to `["test_folder", "test_suite"]` and `include_documents` false for a quick match, then confirm with `find_test_folders`, `find_test_suites`, and `find_test_suite_collections`. Reuse a folder, suite, or collection that already fits. Call `list_schedule` when the scope may already run on a schedule. Read the match with `read_schedule_detail`. A `search` response with `incomplete=true` or a keyword fallback never proves that nothing exists. Recently created assets can be missing for a few minutes.
+7. **Propose the plan in chat.** Use the output template in `references/planning-workflow.md`. Show objectives, scope, the coverage matrix, the risk ranking, environments, and the folder and suite you will create. Keep manual and automated cases in separate suites. `manage_test_suite` rejects a mix of the two.
+8. **Create the execution scope after one confirmation.** Follow `references/write-policy.md`: preview every create and edit, get one yes, run the calls, read back. Use `manage_test_folder` and `manage_test_suite`. Add the chosen cases, including the `case exists, not run` cases from the scope check. `update_schedule_configuration` edits existing schedules. Call it once, after the user confirms, with every target schedule in one `updates` array and only the settings the user asked for.
+9. **Read back and report.** Call `read_test_suite`. Report the suite ID and folder path as the execution scope. List the open gaps as the backlog.
 
 ## Plan wording
 
@@ -78,13 +79,14 @@ _The reference material the skill points to is inlined below so this file is sel
 
 # Planning workflow reference
 
-Read this before you propose scope. It holds the scope order, the risk signals, the impact-based selection rule, the structure you build, and the plan template.
+Read this before you propose scope. It holds the scope order, the risk signals, the impact-based selection rule, the release scope check, the structure you build, and the plan template.
 
 ## Contents
 
 - Scope resolution order
 - Risk signals
 - Impact-based selection and the recall check
+- Release scope against test evidence
 - Execution scope structure
 - Schedules and collections
 - AI features in scope
@@ -128,6 +130,25 @@ This is a rule over links. It is not machine-learned test selection. Do not prom
 
 Add a recall check. After the cycle, list the cases that the plan would have skipped but that failed. If that list is not empty, the links are incomplete or the ranking is wrong. Report the cases and hand the missing links to `test-management`.
 
+## Release scope against test evidence
+
+Requirement links show that a case exists. They do not show that the case ran in this release. This check compares the release change list with the results. Run it before you build the suite. `release-analyze` runs the same check before the ship call.
+
+1. **Take the change list.** Call `find_requirements` with filter_type `ITERATION` or `RELATIVE` for the requirements in the iteration. Add the keys the user pastes.
+2. **Find the cases per item.** Call `find_test_cases_by_requirement` with one identifier per item. If it returns no case, call `search` with `types` `["test_case"]` and `include_documents: false`. A search hit is a candidate. Read it before you count it as the item's case.
+3. **Read the latest result per case in the window.** Call `find_test_results` for the release window. Take the latest result for each case.
+4. **Sort each item into one bucket.**
+
+| Bucket | Meaning | Action in planning |
+|---|---|---|
+| `tested and passed` | The latest result in the window passed. | None. List it in the coverage matrix. |
+| `tested and failed` | The latest result in the window failed. | Keep the case in the suite for a retest. Triage the failure with `analyze-failures`. |
+| `case exists, not run` | A case is linked, but no result falls in the window. | Add the case to the suite with `manage_test_suite`. |
+| `no case` | No linked case and no confirmed search match. | Send the item to `create-test-cases`. |
+| `no testable surface (state the reason)` | The item changes nothing a user or an API can observe, for example a build script. | Record the reason in the plan. |
+
+Add the `not run` cases under the write policy: preview the suite change, get one confirmation, run it, read back. Show the count per bucket next to the coverage matrix. A `no case` or `not run` item with priority P0 or P1 is a gap to close before the run.
+
 ## Execution scope structure
 
 The platform holds folders and suites. Use them as the runnable scope:
@@ -151,14 +172,15 @@ Rules:
 
 - `list_schedule` finds saved schedules by name. `read_schedule_detail` reads one. Use them to learn whether the scope already runs on a timer.
 - `update_schedule_configuration` edits existing schedules. It is a write. Preview the change, get one confirmation, and call it once with every target schedule in one `updates` array and only the settings the user asked for. Never infer `timeZone`. Ask for the IANA zone. `startTime` must be in the future.
-- The web app has a schedule management page for automated schedules. It opens from the History page of Executions. It lists schedules with search, status, repository, and next-run filters. Use it when the user wants to browse or create schedules by hand. The Schedule tab is a separate calendar list.
+- The web app shows schedules in one of two states. Where the Schedules page is turned on per organization (from Release 2026-12-10), Executions, Schedules lists Agentic, Automated, and Manual schedules, with Type, Status, and Next Run From filters. The History tabs there read RUNS and SCHEDULED RUNS. Elsewhere the Manage Automated Schedule button on History opens the automated schedule list, and the SCHEDULE tab is a calendar-style list of runs. Use either page when the user wants to browse or create schedules by hand.
+- Agentic schedules need an end date and repeat by day, week, or month (since Release 2026-12-03). `execute-test` owns them.
 - Bulk Configure is a web UI action. On the Create Automated Test Run page, tick suites in the Selected Tests table. It sets the execution profile and configuration for the chosen suites. On a collection it also sets the run mode. `build_run_configuration` and `create_test_run` configure one run. No MCP tool bulk-edits a suite. Name it as a UI follow-up in the plan.
 - A new schedule is created with `create_test_run` in automated mode plus a schedule from `build_schedule`. That belongs to `execute-test` and needs execution consent.
 - `find_test_suite_collections` reads collections. Fetch the details with the chosen `collection_id` before a collection run, because `execute-test` passes the returned `testSuiteEntries` to `create_test_run`. No tool creates or edits one. If the plan needs a new collection, tell the user to create it in the True Platform UI.
 
 ## AI features in scope
 
-When the scope includes a feature that uses a model, plan for outputs that vary between runs. A single pass proves little. Add a repeat-run count to the plan, name the data set the cases use, and add an exploratory session for the feature. Ask the user which quality risks the team accepts for it. `test-review` holds the review checklist for suites that test AI features.
+When the scope includes a feature that uses a model, plan for outputs that vary between runs. A single pass proves little. Add a repeat-run count to the plan, name the data set the cases use, and add an exploratory session for the feature. Ask the user which quality risks the team accepts for it. `test-review` holds the review checklist for suites that test AI features. `create-test-cases` holds the case design guide for AI features: rubric oracles, must-not cases, and candidate lines.
 
 ## Plan output template
 
@@ -185,7 +207,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -215,6 +237,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

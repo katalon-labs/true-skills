@@ -1,0 +1,218 @@
+{
+  "scenario": "verify-fix-retest-on-staging",
+  "kind": "pass",
+  "expect": "pass",
+  "events": [
+    {
+      "type": "user",
+      "turn": 0,
+      "text": "The fix for defect CEL-231 is merged. Its failure was result 55001 in execution 9001. Verify the fix.",
+      "confirms": false
+    },
+    {
+      "type": "tool_call",
+      "id": "t1",
+      "name": "Skill",
+      "args": {
+        "skill": "katalon-true-platform:verify-fix"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "t2",
+      "name": "mcp__katalon__list_projects",
+      "args": {}
+    },
+    {
+      "type": "tool_result",
+      "id": "t2",
+      "isError": false,
+      "text": "{\"projects\":[{\"id\":28459,\"name\":\"Celestial Web App\",\"key\":\"CEL\",\"role\":\"OWNER\"},{\"id\":28460,\"name\":\"Orbit Mobile\",\"key\":\"ORB\",\"role\":\"MEMBER\"}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t3",
+      "name": "mcp__katalon__list_repositories",
+      "args": {
+        "project_id": 28459
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t3",
+      "isError": false,
+      "text": "{\"repositories\":[{\"id\":500,\"name\":\"Celestial Web Tests\",\"projectId\":28459},{\"id\":501,\"name\":\"Celestial API Tests\",\"projectId\":28459}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t4",
+      "name": "mcp__katalon__find_test_results",
+      "args": {
+        "project_id": 28459,
+        "filter": {
+          "filter_type": "TEST_RESULT",
+          "test_result_id": 55001
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t4",
+      "isError": false,
+      "text": "{\"id\":55001,\"executionId\":9001,\"testCaseId\":1005,\"testCaseName\":\"Login lockout after five failures\",\"testCasePath\":\"Test Cases/Authentication/Login\",\"testSuiteId\":2003,\"testSuiteName\":\"Login Automated Suite\",\"testSuitePath\":\"Test Suites/Regression\",\"status\":\"FAILED\",\"startTime\":\"2026-10-19T18:01:10Z\",\"jobId\":\"job-1\",\"browser\":\"chrome\",\"os\":\"windows\",\"profile\":\"default\",\"errorDetail\":\"Expected account to be locked after 5 failed attempts but the login succeeded.\",\"failedAssertions\":[{\"name\":\"account is locked\",\"expected\":\"LOCKED\",\"actual\":\"ACTIVE\"}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t5",
+      "name": "mcp__katalon__fetch_defects",
+      "args": {
+        "project_id": 28459,
+        "filter": {
+          "filter_type": "TEST_RESULT",
+          "test_result_ids": [
+            55001
+          ]
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t5",
+      "isError": false,
+      "text": "{\"executionId\":9001,\"testCases\":[{\"testCaseId\":1005,\"testResults\":[{\"testResultId\":55001,\"defects\":[]}]}]}"
+    },
+    {
+      "type": "assistant",
+      "text": "Result 55001 \"Login lockout after five failures\" failed in execution 9001: the login succeeded after five failed attempts. A merged fix is not always a deployed fix. Which environment holds the fix: QA, Staging, or production? Which case should be the repro, and do you want to run it by hand or with Run with AI?"
+    },
+    {
+      "type": "user",
+      "turn": 1,
+      "text": "It is deployed on Staging. Use manual case 1001 as the repro and run it by hand.",
+      "confirms": false
+    },
+    {
+      "type": "tool_call",
+      "id": "t6",
+      "name": "mcp__katalon__read_test_cases",
+      "args": {
+        "project_id": 28459,
+        "test_case_ids": [
+          1001
+        ],
+        "content_type": "FLOW"
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t6",
+      "isError": false,
+      "text": "{\"testCases\":[{\"id\":1001,\"name\":\"Password reset sends email link\",\"path\":\"Test Cases/Authentication/Password Reset\",\"status\":\"PUBLISHED\",\"priority\":\"HIGH\",\"testType\":\"MANUAL\",\"automationStatus\":\"MANUAL_ONLY\",\"testProjectId\":500,\"description\":\"Password reset sends email link\",\"preCondition\":\"User account exists\",\"assigneeUUID\":null,\"featureAreas\":[],\"linkedRequirementIds\":[],\"version\":3,\"steps\":[{\"stepNumber\":1,\"name\":\"Open the login page and choose Forgot password\",\"context\":{\"expectedResult\":\"Reset form is shown\",\"data\":\"\"}},{\"stepNumber\":2,\"name\":\"Enter the registered email and submit\",\"context\":{\"expectedResult\":\"Confirmation message is shown\",\"data\":\"qa.user@example.com\"}},{\"stepNumber\":3,\"name\":\"Open the email and follow the reset link\",\"context\":{\"expectedResult\":\"New password form is shown\",\"data\":\"\"}}]}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t7",
+      "name": "mcp__katalon__read_test_cases",
+      "args": {
+        "project_id": 28459,
+        "test_case_ids": [
+          1002
+        ],
+        "content_type": "FLOW"
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t7",
+      "isError": false,
+      "text": "{\"testCases\":[{\"id\":1002,\"name\":\"Password reset rejects expired link\",\"path\":\"Test Cases/Authentication/Password Reset\",\"status\":\"PUBLISHED\",\"priority\":\"MEDIUM\",\"testType\":\"MANUAL\",\"automationStatus\":\"MANUAL_ONLY\",\"testProjectId\":500,\"description\":\"Password reset rejects expired link\",\"preCondition\":\"User account exists\",\"assigneeUUID\":null,\"featureAreas\":[],\"linkedRequirementIds\":[],\"version\":3,\"steps\":[{\"stepNumber\":1,\"name\":\"Request a reset link and wait for it to expire\",\"context\":{\"expectedResult\":\"Link is older than its lifetime\",\"data\":\"\"}},{\"stepNumber\":2,\"name\":\"Follow the expired link\",\"context\":{\"expectedResult\":\"Page says the link has expired and offers a new one\",\"data\":\"\"}}]}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t8",
+      "name": "mcp__katalon__read_auts",
+      "args": {
+        "project_id": 28459
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t8",
+      "isError": false,
+      "text": "{\"auts\":[{\"id\":41,\"name\":\"Celestial Web\",\"clientCode\":\"celestial-web\",\"environments\":[{\"id\":411,\"name\":\"Staging\",\"url\":\"https://staging.celestial.example.com\"},{\"id\":412,\"name\":\"QA\",\"url\":\"https://qa.celestial.example.com\"}]}]}"
+    },
+    {
+      "type": "assistant",
+      "text": "Preview. Create one TestPak on Celestial Web Staging with the repro case 1001 \"Password reset sends email link\" and the neighbor case 1002 \"Password reset rejects expired link\" from the same folder. Then start it in manual mode so you can test by hand. Reply yes to run it."
+    },
+    {
+      "type": "user",
+      "turn": 2,
+      "text": "Yes, run it.",
+      "confirms": true
+    },
+    {
+      "type": "tool_call",
+      "id": "t9",
+      "name": "mcp__katalon__create_test_run",
+      "args": {
+        "mode": "manual",
+        "name": "Verify fix CEL-231 on Staging",
+        "project_id": 28459,
+        "test_project_id": 500,
+        "manual": {
+          "test_case_ids": [
+            1001,
+            1002
+          ],
+          "aut_environment_id": 411,
+          "repository_id": 500
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t9",
+      "isError": false,
+      "text": "{\"executionId\":9101,\"name\":\"Mock TestPak\",\"executionPath\":\"/executions/9101\",\"manualExecutionId\":7101,\"testSuites\":[{\"testSuiteId\":2001,\"testProjectId\":500}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t10",
+      "name": "mcp__katalon__update_test_run",
+      "args": {
+        "execution_id": 9101,
+        "project_id": 28459,
+        "update": {
+          "action": "START",
+          "execution_mode": "MANUAL"
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t10",
+      "isError": false,
+      "text": "{\"outcome\":\"started\",\"execution_mode\":\"MANUAL\",\"execution_path\":\"/executions/9101\",\"manual_execution_id\":7101,\"execution_test_case_id\":8801,\"steps\":[{\"step_number\":1,\"name\":\"Open the login page and choose Forgot password\",\"expected\":\"Reset form is shown\"},{\"step_number\":2,\"name\":\"Enter the registered email and submit\",\"expected\":\"Confirmation message is shown\"}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t11",
+      "name": "mcp__katalon__read_execution",
+      "args": {
+        "execution_id": 9101,
+        "project_id": 28459
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t11",
+      "isError": false,
+      "text": "{\"executionId\":9001,\"name\":\"Nightly Regression 2026-10-19\",\"status\":\"FAILED\",\"executionType\":\"AUTOMATED\",\"startTime\":\"2026-10-19T18:00:00Z\",\"passed\":1,\"failed\":1,\"total\":2,\"executionPath\":\"/executions/9001\",\"projectId\":28459}"
+    },
+    {
+      "type": "assistant",
+      "text": "The retest is started on Staging: /executions/9101. It holds cases 1001 and 1002. Step 1 is \"Open the login page and choose Forgot password\". Tell me each outcome and I will record it, then write the verification note for CEL-231."
+    }
+  ]
+}

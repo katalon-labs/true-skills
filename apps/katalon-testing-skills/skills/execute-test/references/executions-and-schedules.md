@@ -1,6 +1,6 @@
 # Executions, schedules, rerun
 
-Read this when you must find a run, read or edit a schedule, or rerun an execution. Parameters follow the live tool schemas captured 2026-10-20. Web UI facts follow the product as reviewed 2026-11-16.
+Read this when you must find a run, read or edit a schedule, or rerun an execution. Parameters follow the live tool schemas captured 2026-10-20. Web UI facts follow the product as reviewed 2026-12-10.
 
 ## Two ID spaces
 
@@ -36,7 +36,15 @@ To create a schedule, build it with `build_schedule` and pass it in `schedule` o
 
 ### Two schedule pages in the web UI
 
-The word schedule names two different pages. Send the user to the right one.
+The word schedule names two different pages, and the web UI has two states. The Schedules page is turned on per organization and rolls out from Release 2026-12-10. Ask which one the user sees, then send the user to the right page.
+
+Where the Schedules page is on:
+
+- Executions, Schedules lists Agentic, Automated and Manual schedules. Filter by Type, Status and Next Run From.
+- The History tabs read RUNS and SCHEDULED RUNS. SCHEDULED RUNS lists runs grouped by date. The schedules themselves are on the Schedules page.
+- The Manage Automated Schedule button is gone from History.
+
+Elsewhere:
 
 - Manage Automated Schedule is a button at the top right of Executions History. It opens the schedule list: search by name, filter by Status (Active or Inactive), Repository and Next Run From, and a Create button. This is the page behind `list_schedule` and `update_schedule_configuration`.
 - The SCHEDULE tab next to RUN is a calendar-style list of runs grouped by date. It shows runs, not schedules.
@@ -52,15 +60,45 @@ Update steps:
 3. After one yes, call `update_schedule_configuration` once.
 4. Call `read_schedule_detail` again. Confirm each field changed.
 
+### Agentic schedules
+
+Since Release 2026-12-03 an Agentic run can repeat on a schedule.
+
+- The Create Agentic Test Run form has a Schedule button.
+- The schedule repeats by day, week or month. There is no hourly repeat.
+- An end date is required. End Never is not offered.
+- A per-organization run limit caps the occurrences of one schedule. The dialog shows the limit.
+- When the user asks Katalon AI for an Agentic schedule, it asks for the end date.
+
+`build_schedule` and `list_schedule` were captured before Agentic schedules existed. Check that `list_schedule` returns Agentic schedules before you claim MCP coverage. Otherwise send the user to the Schedules page. Do not build an Agentic schedule with `build_schedule` and `create_test_run`. That path creates an automated run.
+
+### Schedule actions in the web UI
+
+- On the Schedules page, Edit applies from the next run.
+- Run Now starts the schedule at once, as the person who clicks it.
+- Bulk activate and deactivate work on several selected schedules. For Automated schedules, `update_schedule_configuration` with `activeStatus` does the same through the MCP.
+- Through the API, Run Now by schedule ID returns 404 for a schedule in another project. This applies to Automated schedules too. Check the project before you read a 404 as a missing schedule.
+- Delete one upcoming occurrence from its run page. This works for Manual and Automated schedules. Agentic occurrence delete is not verified, so check it live before you promise it.
+
 ## Rerun
 
 `rerun_execution` reruns an automated Studio, Katalon Test Execution - Local or Test Execution - Cloud execution. It takes `execution_id`. You can pass `job_targets` to rerun only chosen test cases in chosen jobs (`jobId` to a list of `"<test path>/<test case name>"`).
 
 - Run it only when the user explicitly asks for a rerun. Call `read_execution` first to confirm the execution type. An ID alone is no authorization. No tool stops a running automated execution.
-- For a TestPak or manual run, use `update_test_run` `START` instead.
+- For a TestPak or manual run, use `update_test_run` `START` to continue unfinished cases. START does not retest finished cases. For an Agentic run, see "Agentic rerun".
 - A rerun uses Katalon Test Execution - Cloud minutes. Show a preview and get a yes first.
 - Never rerun an unchanged failing test only to get a green result. A rerun that passes after a failure is a flaky result. Report it as flaky.
 - After the call, find the new execution with `list_executions` and read its results.
+
+### Agentic rerun
+
+Since Release 2026-12-10 a finished Agentic run can be rerun in the web UI.
+
+- Start it from the History row menu, or from a schedule's TEST RUNS tab. Choose All or Selected cases.
+- It creates a new Agentic run labelled "Rerun of #" with the same configuration and AI settings. The original run does not change.
+- No MCP tool is known for it. `rerun_execution` is for automated executions. Send the user to the web action, then find the new run with `list_executions` and read it.
+- The runner may run the latest case content even when a version was pinned. Say so when the case changed after the first run.
+- A pass on rerun after a failure is flaky evidence. Report it as flaky.
 
 ## Bulk Configure and collection Run mode
 
@@ -68,6 +106,7 @@ These are web UI follow-ups. No MCP tool edits them, and `build_run_configuratio
 
 - On the Create Automated Test Run page, tick suites in the Selected Tests table. A Configure button opens "Edit selected test(s)". It sets the Execution profile and the Configuration (desktop and mobile browser, mobile native app, web services) for every selected suite at once. Save stays disabled until something changes.
 - When the selection holds collections, the collections tab adds Run mode: Keep existing (the default), Parallel or Sequential. The value applies to every selected collection only when the user changes it. Save stays disabled with only a configuration ticked and Run mode on Keep existing.
+- Since Release 2026-12-10 Create Manual Test Run takes several configurations, and its rows have a Configure environments action. Check it live before you promise it.
 - A suite with a Playwright profile shows fewer Advanced Settings. Only Private/Local Testing and Time-out remain.
 
 ## Retries in Additional KRE Arguments

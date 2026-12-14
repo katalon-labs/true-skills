@@ -1,10 +1,10 @@
 ---
 name: truetest-journeys
-description: Turns real user traffic captured by TrueTest into test coverage in Katalon True Platform (formerly TestOps). It finds sessions, reads or builds a journey map, compares flows with existing cases, and queues case generation for uncovered flows after approval. Use when coverage should follow what users actually do. Not for designing cases from a requirement (create-test-cases) or inventory cleanup (test-management). For the test lead.
+description: Turns real user traffic captured by TrueTest into test coverage in Katalon True Platform (formerly TestOps). It reads sessions and journey maps, compares flows with existing cases, and queues cases for uncovered flows after approval. Use when coverage should follow what users actually do. Not for designing cases from a requirement (create-test-cases) or inventory cleanup (test-management). For the test lead.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -45,7 +45,7 @@ Page through `list_` and `search_` results with `page_token` when the first page
 ## Journey map path
 
 1. Call `search_truetest_journey_maps` with `client_code` and the tracking environment. Filter by `status` `active` and by the tracked-data window the user cares about.
-2. Pick the map whose window covers the question. If none fits, offer to build one (step 5).
+2. Pick the map whose window covers the question. Since Release 2026-12-02, skip expired maps for coverage gaps. A map marked for review needs a person's review before its gaps count. Renaming a flow renames its linked cases. If none fits, offer to build one (step 5).
 3. Call `get_truetest_journey_map` with `map_id`. Add `flow_id` to read one flow with its linked cases. Pages and transitions come back as the full sets. The limits bound the size of one response. Follow the page token and the transition token to the end, each on its own, and stop on an empty page. Flows and steps have their own tokens too.
 4. Compare. For each flow, read what the map reports about coverage and linked cases. Then check the project with `find_test_cases` and `search` (`types` `["test_case"]`) for cases that the map does not link. Sort the flows into covered, partly covered, and uncovered. Rank the uncovered ones by traffic.
 5. Build a map only when no suitable map exists. `create_truetest_journey_map` starts an async job. Preview the tracking environment, the time range, any `session_attributes` and `url_keywords`, and the two flags `carry_over_annotations` and `compare_with_previous_map` (both default to true). Get a yes. Call it once. Report the result as queued.
@@ -58,7 +58,7 @@ Read `references/journey-maps.md` for paging, window choice, and how to read cov
 
 1. Call `search_truetest_sessions` with `project_id`, `client_code`, `start_time`, and `end_time`. Use the narrowest range that answers the question. It spans at most 31 days. Pass `tracking_environment_id` to get attributes, flow metadata, and the replay link.
 2. Narrow with `url_patterns`, `attributes`, `minimum_step_count`, and `maximum_step_count`. Use the `email` filter only when the user asks to locate that session, and prefer `session_id` when the user has one. The email value is personal data: never repeat it in the shortlist or the report.
-3. Call `get_truetest_session` on each candidate. Drop duplicates of one path, bots, and one-off errors.
+3. Call `get_truetest_session` on each candidate. Drop duplicates of one path, bots, and one-off errors. TrueTest replays related tabs and windows in order (since Release 2026-12-09).
 4. Build the shortlist table (see "Present before you generate").
 
 Read `references/session-selection.md` for filters, paging, and triage rules.

@@ -1,10 +1,10 @@
 ---
 name: project-memory
-description: Reads the conventions, preferences, and constraints a team and a person saved in Katalon True Platform (formerly TestOps) project memory, applies them to the work, and stores new notes in the person's own words. Also explains Agent Rules, the review queue, the Custom Instructions end date, and the Sources switch. Use when a session starts, to load standing conventions, or when someone asks to remember or forget a rule. Not for finding project content (use search) or designing tests (create-test-cases).
+description: Reads the conventions a team and a person saved in Katalon True Platform (formerly TestOps) project memory, applies them, and stores new notes in the person's words. Also explains Agent Rules, the review queue, the Custom Instructions retirement, and the Sources switch. Use when a session starts or someone asks to remember or forget a rule. Not for finding project content (use search) or designing tests (create-test-cases).
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 

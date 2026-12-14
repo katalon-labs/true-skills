@@ -49,13 +49,31 @@ The tool contract comes from the Katalon docs page "Katalon True Platform MCP Se
 
 ## Release version
 
-The version lives in one place: `PLUGIN_VERSION` in `scripts/build-adapters.mjs`. Every manifest, the marketplaces, and the Kiro Crew app read it from there. The skills carry the same number in `metadata.version`. To release, change the constant, update the skill metadata, add the `CHANGELOG.md` entry, and run the workflow above.
+The version lives in one place: `PLUGIN_VERSION` in `scripts/build-adapters.mjs`. Every manifest, the marketplaces, and the Kiro Crew app read it from there. The skills carry the same number in `metadata.version`. To release, change the constant, update the skill metadata, add the `CHANGELOG.md` entry, update `unconfirmedNote` in `docs/mcp-tools.json`, and run the workflow above.
+
+## Per-release platform sync
+
+Each Katalon True Platform release can add tools, retire names, or change how a feature behaves. QE runs this sync once per platform release, so the skills match what users see.
+
+1. Branch `release-sync/<date>`.
+2. Collect the Katalon True Platform release notes published since the date in `unconfirmedNote` of `docs/mcp-tools.json`.
+3. Run `node scripts/release-diff.mjs <release-note.md> ...`. It lists tool names that the contract does not know, announced names that a note now mentions, retired names, and named feature switches. Add `--strict` to fail on any unknown tool name.
+4. When a signed-in session exists, dump `tools/list` and run `node scripts/check-mcp-live.mjs <file>`. A user without a TrueTest licence may not see the TrueTest tools. Do not read a missing tool as removed.
+5. Build a table of shipped items only (deployed with a QE pass). The columns are change, evidence, gating, affected skill, and edit. Staged or flag-off items go in the pull request body only.
+6. Edit skills and shared references. A new tool name goes to `unconfirmed` with a note. Every skill paragraph that names it says it is not in every tool list yet. Move a name to `tools` only after check-mcp-live shows it.
+7. Update `unconfirmedNote` with the last release reviewed, even when nothing changed.
+8. QE growth: re-read `docs/qe-roadmap.md`. Take the top open item into the same release, or write down why not. Move finished items to `CHANGELOG.md`.
+9. Follow [Release version](#release-version) and run the [checks](#checks). When any description changed, run the routing eval with `--live-model` before and after the change. Put both numbers in the pull request.
+
+Public text names release dates ("since Release 2026-12-03"). It never names internal issue numbers, feature-flag keys, tenant names, or customer names. Call a gated feature "turned on per organization".
 
 ## Adding a new skill
 
 1. Create `skills/<new-name>/SKILL.md` with YAML frontmatter and any `references/`. The frontmatter `name` must equal the folder name. Follow the description contract: 250 to 600 characters, third person, opens with what the skill does, then "Use when ...", names the adjacent skill it is not, and names each declared role.
 2. Add an entry for `<new-name>` to the `INTERFACE` map and the `ORDER` array in `scripts/skills.config.mjs`. The `INTERFACE` entry needs `title`, `short`, `prompt`, and `roles`. `roles` is a subset of `ROLES` (`manual tester`, `automation tester`, `test lead`, `test manager`). Every role listed must appear verbatim in the skill's `description`, and every role named in the description must be listed. Declare a role only if a request phrased in role terms, naming no skill, should land here first. Use `roles: []` for a role-neutral skill. Keep the list to two or fewer unless the skill is the router.
-3. Validate, rebuild, and commit:
+3. Create `chatgpt/overlay/skills/<new-name>/agents/openai.yaml`, modeled on a sibling skill. The ChatGPT package build fails without it. Update the skill count in `tests/test_build_chatgpt_plugin.py`.
+4. Add routing cases to `evals/routing/cases.jsonl` and `evals/routing/labels.jsonl` for the new skill and for its neighbors, so a request that belongs next door still lands there.
+5. Validate, rebuild, and commit:
    ```bash
    node scripts/validate-skills.mjs
    node scripts/build-adapters.mjs
@@ -80,6 +98,7 @@ node scripts/harness.mjs test     # only the unit tests for harness/ and evals/
 | --- | --- |
 | `harness/mcp/tools.snapshot.json` | Full live input schemas and descriptions for every tool, with the capture date. `docs/mcp-tools.json` stays the classed contract. Both must list the same names. |
 | `harness/mock-mcp/` | A zero-dependency mock Katalon MCP server (stdio and Streamable HTTP). It checks every call against the snapshot schemas, answers from `fixtures/<scenario>/`, and logs calls to JSONL. |
+| `harness/release/` | Unit tests for `scripts/release-diff.mjs`: token extraction from a release note and each report section, against an inline contract. |
 | `evals/workflow/` | Scenario files and a runner that assert consent, ask-first, read-back, and handoff rules over the mock server's call log. |
 | `evals/quality/` | Rubrics and deterministic checks for the artifact skills. |
 | `evals/routing/` | Labeled requests that measure skill choice. Needs a model. |

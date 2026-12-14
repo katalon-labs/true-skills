@@ -1,5 +1,5 @@
 {
-  "$comment": "Contract for the Katalon True Platform MCP server. Source: the live tools/list of the connected server, platform.katalon.io, captured 2026-10-20 (74 tools, schemas read from the connector, no tool called). Evidence: maintainer capture, not published. The earlier docs-page contract (71 tools, docs.katalon.com/katalon-platform/testops-mcp-server, October 2026) is superseded. A human re-diffs a live dump with: node scripts/check-mcp-live.mjs <tools-list.json>. Edit this file only through a reviewed change; scripts/validate-skills.mjs reads it. Reviewed against release notes through 2026-11-16, live re-capture pending: tool notes marked 'release notes, not live-verified' come from that review, not from a tools/list.",
+  "$comment": "Contract for the Katalon True Platform MCP server. Source: the live tools/list of the connected server, platform.katalon.io, captured 2026-10-20 (74 tools, schemas read from the connector, no tool called). Evidence: maintainer capture, not published. The earlier docs-page contract (71 tools, docs.katalon.com/katalon-platform/testops-mcp-server, October 2026) is superseded. A human re-diffs a live dump with: node scripts/check-mcp-live.mjs <tools-list.json>. Edit this file only through a reviewed change; scripts/validate-skills.mjs reads it. Reviewed against release notes through 2026-12-10, live re-capture pending: tool notes marked 'release notes, not live-verified' come from that review, not from a tools/list.",
   "source": "Katalon True Platform MCP live tools/list, platform.katalon.io, captured 2026-10-20",
   "contract": "katalon-docs-2026-10",
   "docsUrl": "https://docs.katalon.com/katalon-platform/testops-mcp-server",
@@ -602,7 +602,7 @@
     "search_external_tool_ops": "none: absent from the live tools/list on 2026-10-20. Use the Jira, ADO, GitHub, Drive, Figma or Confluence connector directly",
     "run_external_skill": "none: absent from the live tools/list on 2026-10-20. Do the tracker step through the tracker connector"
   },
-  "unconfirmedNote": "Announced after 2026-10-20 but not seen in a live tools/list: eight data binding tools (off in production tool lists) and two journey map gap analysis tools. Reviewed against release notes through 2026-11-16, live re-capture pending. Use a name here only if your tool list shows it; otherwise use the web UI. Move a name to tools only after check-mcp-live shows it.",
+  "unconfirmedNote": "Announced after 2026-10-20 but not seen in a live tools/list: eight data binding tools (off in production tool lists), two journey map gap analysis tools, two Run with AI tools, and five test case export and Azure DevOps push tools. Reviewed against release notes through 2026-12-10, live re-capture pending. Use a name here only if your tool list shows it; otherwise use the web UI. Move a name to tools only after check-mcp-live shows it.",
   "unconfirmed": {
     "find_datasets": "not in every tool list yet; hidden when the feature is off. Lists datasets for manual test cases, or reads one with its rows. Datasets are in the web UI since 2026-11-05.",
     "manage_dataset": "not in every tool list yet; hidden when the feature is off. Creates, edits or deletes a dataset.",
@@ -613,7 +613,14 @@
     "find_run_iterations": "not in every tool list yet; hidden when the feature is off. Lists the iterations (data rows) of a run, or reads one.",
     "update_run_iteration": "not in every tool list yet; hidden when the feature is off. Sets a verdict, mark or defect for one or many iterations.",
     "create_truetest_journey_map_gap_analysis": "announced in the 2026-11-05 build, not run on a live tenant. Needs user approval: it starts worker compute and sends the web flow's completion and failure emails. A submitted status does not tell a new job from reused running work, so never retry on your own.",
-    "get_truetest_journey_map_gap_analysis": "announced with the create tool. Read-only."
+    "get_truetest_journey_map_gap_analysis": "announced with the create tool. Read-only.",
+    "read_run_with_ai_evidence": "not in every tool list yet. Announced in Release 2026-12-10 and verified on a QA environment with a direct MCP client, not in a captured production tools/list yet. Reads a Run with AI session trace by execution_id, manual_execution_id or manual_result_id; response_format detailed adds locators, typed values and assertions. Fall back to read_manual_ai_session (step names and status only).",
+    "list_run_with_ai_environments": "not in every tool list yet. Announced in Release 2026-11-19. Read-only list of the environments Run with AI may use. May be exposed only to Katalon AI; confirm in tools/list.",
+    "export_test_cases": "not in every tool list yet; turned on per organization. Announced in Release 2026-12-03. Starts a CSV or Word export task for test cases.",
+    "read_export_task": "not in every tool list yet; turned on per organization. Announced in Release 2026-12-03. Reads the status and file of an export task.",
+    "list_ado_export_integrations": "not in every tool list yet; turned on per organization. Announced in Release 2026-12-03. Lists the Azure DevOps integrations a push can target.",
+    "read_ado_export_options": "not in every tool list yet; turned on per organization. Announced in Release 2026-12-03. Reads the options for a push to Azure DevOps.",
+    "push_test_cases_to_ado": "not in every tool list yet; turned on per organization. Announced in Release 2026-12-03. Pushes test cases into Azure DevOps. Needs a yes that names the cases and the integration."
   },
   "chatgptOnlyNote": "Tools served by the ChatGPT app, not by the Katalon MCP server. They are absent from the live tools/list on purpose, so check-mcp-live.mjs excludes them from the missing, new and retired diff. Only files under chatgpt/ may name them.",
   "chatgptOnly": [

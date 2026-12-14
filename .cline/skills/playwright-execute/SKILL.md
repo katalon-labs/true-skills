@@ -1,10 +1,10 @@
 ---
 name: playwright-execute
-description: Runs a Playwright test or suite, uploads the report to Katalon True Platform (formerly TestOps) with @katalon/playwright-reporter, and verifies the run landed. Use when the Playwright run has not happened yet and results must reach the platform with trace and error evidence. Not for an existing report or another framework (upload-report) or for converting cases to code (test-case-to-playwright). For the automation tester.
+description: Runs a Playwright test or suite, uploads the report to Katalon True Platform (formerly TestOps) with @katalon/playwright-reporter, and verifies the run landed. Use when the Playwright run has not happened yet and results must reach the platform with traces. Not for an existing report or another framework (upload-report) or for converting cases to code (test-case-to-playwright). For the automation tester.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access. Also needs Node.js 18 or later, @playwright/test, and @katalon/playwright-reporter.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -84,8 +84,9 @@ Capture evidence for every failure. See `references/playwright-katalon-reporting
 1. Call `list_executions` with a window that starts just before the upload. Set `start_time` and `end_time` from the real current date and time. It returns numeric TestOps IDs.
 2. Match by project, time, and test names.
 3. Call `read_execution`, then `find_test_results` with `filter: {filter_type: "EXECUTION", execution_id}`. Compare the counts with the local run.
-4. If the import is still running, call again at practical intervals, then report the state as importing.
-5. Without the MCP, read the upload output and say that platform verification is blocked.
+4. Since Release 2026-11-19, `find_test_cases` returns Playwright test cases. After the upload, confirm that the spec's cases appear. Filter by type when a count is for manual cases only.
+5. If the import is still running, call again at practical intervals, then report the state as importing.
+6. Without the MCP, read the upload output and say that platform verification is blocked.
 
 Give the best link you have: the one from the reporter, else one built from the read tools. If you only have the project link, say it is a fallback.
 

@@ -1,6 +1,6 @@
 ---
 name: Katalon Analyze Failures
-description: "Diagnoses one red Katalon True Platform (formerly TestOps) run. It classifies each failed result as a product defect, an automation defect, or an environment issue, clusters failures by signature, and files ALM-linked defects for confirmed bugs. Use when a run has failures and the question is whether the app broke or the test did. Not for the ship call (release-analyze) or suite repair (test-maintenance). For the manual tester and the automation tester."
+description: "Diagnoses one red Katalon True Platform (formerly TestOps) run. It sorts each failed result into product defect, automation defect, or environment issue, clusters by signature, and files ALM-linked defects for confirmed bugs. Use when a run has failures and the question is whether the app or the test broke. Not for the ship call (release-analyze), suite repair (test-maintenance), or a fix retest (verify-fix). For the manual tester and the automation tester."
 alwaysApply: false
 ---
 
@@ -26,6 +26,7 @@ Katalon True Platform (formerly TestOps) holds the results. Katalon Test Executi
 | Defect distribution for an iteration or date range | `fetch_defect_metrics` |
 | Artifacts of a cloud execution | `list_execution_outputs` |
 | Run with AI session detail | `read_manual_ai_session` |
+| Run with AI evidence (actions, locators, typed values, runner reason) | `read_run_with_ai_evidence`, not in every tool list yet; else `read_manual_ai_session` |
 | Rerun a completed automated execution | `rerun_execution` |
 | Attach evidence | `prepare_artifact_upload`, `confirm_artifact_upload` |
 | File a defect | `list_alm_integrations`, `create_defect` |
@@ -38,7 +39,7 @@ Limits to state up front:
 - `create_defect` needs a failed test result ID, an ALM integration ID, and an ALM connection ID. It files a real Jira or Azure DevOps bug. Defect creation without a result ID does not exist.
 - The Test Results Analysis report in the web app (live since early November 2026) filters results by source and profile and has an Insights button. It helps with clustering. It is web UI only. Point the user to it. Do not claim the metrics tools take a source or profile filter.
 - Two ID spaces both use the word "execution". `read_execution` and `list_executions` use the numeric True Platform ID. `list_execution_outputs` uses the Test Execution - Cloud string ID. No tool converts one to the other. Never swap the two list tools.
-- `rerun_execution` reruns an automated Studio, KRE, or Test Execution - Cloud execution only. A manual TestPak (a run with `MANUAL` as its executionType, used for human testing and for Run with AI) restarts through `update_test_run` in `execute-test`.
+- `rerun_execution` reruns an automated Studio, KRE, or Test Execution - Cloud execution only. A manual TestPak (a run with `MANUAL` as its executionType, used for human testing) restarts through `update_test_run` in `execute-test`. Since Release 2026-12-03, Run with AI creates an Agentic run. Since Release 2026-12-10, an Agentic rerun is a web action that creates a new "Rerun of #" run. A pass on that rerun is flaky evidence.
 - `fetch_test_stability_metrics` has no minimum-run parameter. It takes a window (`from_date`, `to_date`) or an execution or iteration. Count the runs yourself with `find_test_results` before you trust a signal.
 - `find_test_results` with `include_details` returns error detail and failed assertions. It returns no log content. Read logs from the artifacts or the web app.
 - No tool returns the signed-in user. Take the user from the client session. `create_defect` needs no assignee.
@@ -54,20 +55,21 @@ Limits to state up front:
 ```
 
 1. **Collect the failures.** Use `find_test_results` with a COMMON or RELATIVE filter for recent or targeted results. For one run, call `read_execution`, then `find_test_results` with filter_type `EXECUTION` and `status` set to `FAILED` or `ERROR`. The page parameters walk the execution's jobs, not single results, so keep paging until nothing is left. An execution without jobs returns results directly (manual results carry `jobId: null`). Read each failed case with filter_type `TEST_RESULT` and `include_details: true`. If the user gives no scope, ask for an execution ID, a suite, or a date range.
-2. **Set aside results with no verdict.** Blocked, not executed, `INCOMPLETE`, and Run with AI sessions stuck in TODO or IN_TESTING are not failures. List them apart. Do not force them into a bucket.
+2. **Set aside results with no verdict.** Blocked, not executed, `INCOMPLETE`, and Run with AI sessions stuck in TODO or IN_TESTING are not failures. List them apart. Do not force them into a bucket. Three Blocked reasons are not product defects: "No test steps" (a test-asset gap), "Unsupported OTP" (a runner limit), and a step over 12,000 characters (a case-design gap). See the Blocked rows in the signal table of `references/failure-triage.md`.
 3. **Read run history first.** Call `fetch_test_stability_metrics` with `filter_type` `EXECUTION` and `execution_id`, or `ITERATION` with `iteration_type` and `iteration_name`. Add `from_date` and `to_date` for a lookback window. Set `return_tests` to name the cases you need (`FLAKY`, `ALWAYS_FAIL`, `NEW_FAILURE`, `SLOW`, or `ALL`). Omit it and the call returns metrics only. The call returns three cases per category unless you raise `limit_tests`. A case is flaky when the same test on the same build gave different results. Never label a case flaky from one read of its code. A model may explain a root-cause category after history shows the pattern.
-4. **Read the evidence.** Call `list_execution_outputs` with the cloud execution ID for artifact links. Enumerate every output it returns and do not alter the presigned URLs. For Playwright results, open the trace and the error context (see the reference). For a Run with AI result, read the session with `read_manual_ai_session` and check whether the agent misread the step.
-5. **Classify each failure** into one bucket:
+4. **Read the evidence.** Call `list_execution_outputs` with the cloud execution ID for artifact links. Enumerate every output it returns and do not alter the presigned URLs. For Playwright results, open the trace and the error context (see the reference). For a Run with AI result, call `read_run_with_ai_evidence` with `response_format: "detailed"` first when the tool list shows it. It is not in every tool list yet. Else call `read_manual_ai_session` with `test_case_id`. Check whether the agent misread the step. Cite the session video chapter of the failed step. Since Release 2026-11-19 the video starts at step 1 with one chapter per step. Since Release 2026-12-03 a Blocked case gets an AI Failure Analysis: the root-cause step, a reason per blocked step, and a recommended action such as Fix environment. Treat it as a hypothesis and check it against the session.
+5. **Audit Run with AI verdicts.** The runner grades its own steps and can be wrong. Before you classify a FAILED or BLOCKED Run with AI result, follow `## Run with AI verdict audit` in `references/failure-triage.md`. Report the audited counts next to the runner's counts.
+6. **Classify each failure** into one bucket:
    - **Product defect.** The application behaved wrong and the failure repeats.
    - **Automation defect.** The test is wrong: locator, wait, stale data, or a step that no longer matches the UI.
    - **Environment or data.** Infrastructure, account, network, fixture, or AUT state.
    A case that passed 8 or more of its last 10 runs needs a rerun or stability evidence before you call its failure a product defect.
-6. **Cluster by signature.** Group failures with the same step, error message, and object. One cluster is one candidate root cause and at most one defect.
-7. **Rerun only to learn something.** `rerun_execution` costs Test Execution - Cloud minutes and can change AUT data. Call `read_execution` first to confirm the execution type, and ask the user before you rerun. An execution ID alone is no authorization. A pass on an unchanged rerun is flaky evidence. It does not clear the failure. Do not loop reruns until green.
-8. **Check for existing defects.** Call `fetch_defects` with `filter: {"filter_type": "TEST_RESULT", "test_result_ids": [<failed result IDs>]}`, or `filter: {"filter_type": "EXECUTION", "execution_id": <execution ID>}`. A result with an empty `defects` list has no linked defect. A linked defect on a sibling case of the same cluster means the cluster already has an owner. Call `fetch_defect_metrics` when the question is the standing defect load for an iteration or date range. Use `filter_type` `ITERATION`, `DATE_RANGE`, or `DEFAULT`. The default `resolution_state` is `UNRESOLVED`, so a question about all defects needs a second call with `RESOLVED`. The metrics call shows distributions, not keys. If a known defect for the signature lives in the tracker only and is not linked to the result, ask the user to search the tracker before you file.
-9. **File defects only when asked, and only for product defects.** Follow `references/write-policy.md`: preview each defect (summary, description, failed result ID), get one confirmation, call `list_alm_integrations` if the integration is unknown, call `create_defect`, then report the key or link the call returns. If the summary is missing, ask the user for it. Suggest the failed case name, or "Defect for {test case name}". If the call returns no key, say so. Read the result back with `fetch_defects`.
-10. **Attach evidence only when asked.** Follow `references/write-policy.md`: preview each file (filename, exact byte size, mime type, and that project members can see it) and get one confirmation before any upload call. Measure the exact byte size of the file (1 to 10,485,760). Call `prepare_artifact_upload`, upload the raw bytes without Platform credentials, then call `confirm_artifact_upload`. See the tool schema for what the artifact attaches to.
-11. **Report** per cluster: classification, likely cause, affected cases, evidence, and action (file, repair, or rerun after a fix).
+7. **Cluster by signature.** Group failures with the same step, error message, and object. One cluster is one candidate root cause and at most one defect.
+8. **Rerun only to learn something.** `rerun_execution` costs Test Execution - Cloud minutes and can change AUT data. Call `read_execution` first to confirm the execution type, and ask the user before you rerun. An execution ID alone is no authorization. A pass on an unchanged rerun is flaky evidence. It does not clear the failure. Do not loop reruns until green.
+9. **Check for existing defects.** Call `fetch_defects` with `filter: {"filter_type": "TEST_RESULT", "test_result_ids": [<failed result IDs>]}`, or `filter: {"filter_type": "EXECUTION", "execution_id": <execution ID>}`. A result with an empty `defects` list has no linked defect. A linked defect on a sibling case of the same cluster means the cluster already has an owner. Call `fetch_defect_metrics` when the question is the standing defect load for an iteration or date range. Use `filter_type` `ITERATION`, `DATE_RANGE`, or `DEFAULT`. The default `resolution_state` is `UNRESOLVED`, so a question about all defects needs a second call with `RESOLVED`. The metrics call shows distributions, not keys. If a known defect for the signature lives in the tracker only and is not linked to the result, ask the user to search the tracker before you file.
+10. **File defects only when asked, and only for product defects.** Build the description from `references/defect-report.md`. Never let it fall back to the raw error message. Follow `references/write-policy.md`: preview each defect (summary, description, failed result ID), get one confirmation, call `list_alm_integrations` if the integration is unknown, call `create_defect`, then report the key or link the call returns. If the summary is missing, ask the user for it. Suggest the failed case name, or "Defect for {test case name}". If the call returns no key, say so. Read the result back with `fetch_defects`.
+11. **Attach evidence only when asked.** Follow `references/write-policy.md`: preview each file (filename, exact byte size, mime type, and that project members can see it) and get one confirmation before any upload call. Measure the exact byte size of the file (1 to 10,485,760). Call `prepare_artifact_upload`, upload the raw bytes without Platform credentials, then call `confirm_artifact_upload`. See the tool schema for what the artifact attaches to.
+12. **Report** per cluster: classification, likely cause, affected cases, evidence, and action (file, repair, or rerun after a fix).
 
 Never invent a stack trace, a defect key, or an ALM project. If an input is missing, report blocked and name the input.
 
@@ -90,10 +92,11 @@ State as of November 2026:
 
 - Automation defects and flaky cases go to `test-maintenance`.
 - A ship decision from the failure picture goes to `release-analyze`.
+- A shipped fix that needs a retest goes to `verify-fix`.
 - A coverage gap exposed by a failure goes to `test-plan`.
 - The full capability boundary lives in `true-platform-testing`.
 
-Read `references/failure-triage.md` before you classify. It holds the signal table, the flaky rules, the evidence reading steps, and the report template.
+Read `references/failure-triage.md` before you classify. It holds the signal table, the flaky rules, the evidence reading steps, the verdict audit, and the report template.
 
 ---
 
@@ -101,6 +104,101 @@ Read `references/failure-triage.md` before you classify. It holds the signal tab
 
 _The reference material the skill points to is inlined below so this file is self-contained._
 
+
+### references/ai-runner-case-rules.md
+
+<!-- GENERATED from shared/references/ai-runner-case-rules.md - edit the source -->
+# Cases that Run with AI executes
+
+Read this when a case will run as an Agentic run (Run with AI), or when you review or repair one.
+
+The runner reads each step the way a new tester would. It does not know what the author assumed, and it does not read other cases. A case written for a human can fail on the runner for reasons that are not product defects. Each rule below names the release that set it.
+
+## Rules
+
+1. **Navigate first.** Step 1 navigates to the AUT URL, or the run has an AUT environment. Since Release 2026-12-10 a case with no application address can stop at step 1 and ask for a navigation step. Some cases with no address still run every step, so do not rely on either outcome.
+2. **Name where the value appears.** Each expected result names the place, for example "the Staging row shows Healthy". Since Release 2026-11-19 the runner checks the value in that exact place. If the words appear elsewhere on the page and the Staging row says something else, the step fails.
+3. **Keep each step under 12,000 characters.** Put long background in the description. An over-limit step ends Blocked with a message that names the limit. The case then gets no per-step result and no AI Failure Analysis. Shorten or split the step.
+4. **Key the per-step Test Data.** Write it as `key: value`, `key=value`, or JSON. Since Release 2026-12-10, `{{key}}` in the step reads that value. For example, Test Data `email: qa.user@example.com` with the step "Enter {{email}} in the Email field". A bare value with no key still fails.
+5. **Attach upload files.** Since Release 2026-12-03 the runner uploads a file that is attached to the test case. Attach the file to the case and name it in the step, for example "Upload invoice-sample.pdf in the Attachment field". Some upload pages still stop and ask for input. Treat that stop as a runner limit.
+6. **Keep device codes out.** Since Release 2026-12-10 a step that needs a code from SMS, a phone, or an authenticator app ends Blocked with "Unsupported OTP". Keep such steps in a manual case, or use a test bypass code from Test Data. Six-box OTP fields that take a typed code work.
+7. **Name the dialog and the answer.** Write "Accept the confirm dialog" or "Answer the location alert with While using the app". Since Release 2026-12-10 the runner answers alert, confirm, and prompt dialogs and Android permission alerts. iOS permission alerts and the notification alert at first launch are not covered yet. On iOS, pre-grant the permissions and leave those alert steps out.
+8. **One user goal per step.** Name the object and the data, for example "Add 2 units of Blue Mug to the cart". Do not describe screen locations or click paths such as "click the third icon at the top right".
+9. **No fixed waits.** Do not write "wait up to N minutes". Write a poll-and-proceed step, for example "Refresh the Orders page until order 1042 shows Shipped". Keep it apart from the check that follows.
+10. **Make the case self-contained.** Use an absolute URL and concrete data. Do not write "as before" or refer to another case in prose. When an agent rule names a shared sign-in case, use a Call Test Case step for it. Read the rules with `memory_list` and `memory_read`. The call is a step `action` object with `type` `call` and the target `test_case_id`.
+11. **Start after a call where the call ends.** Since Release 2026-12-10 a Call Test Case step reports every child step, for example "2 of 2 passed". The next step continues on the page where the called case ended. Write the next step from that page.
+12. **Do not trust typed values across a reload.** Since Release 2026-12-10 the Shared browser profile keeps one browser session across the cases of a run, so a sign-in held in session storage survives. A page reload can still drop typed values. Enter the value again after a reload.
+
+## Review check
+
+| Rule | What to flag | Severity |
+|---|---|---|
+| 1 | Step 1 is not navigation and the run has no AUT environment | Fix item |
+| 2 | An expected result names a value but not where it appears | Fix item |
+| 3 | A step over 12,000 characters | Fix item |
+| 4 | `{{key}}` with no matching key in Test Data, or a bare Test Data value | Fix item |
+| 5 | An upload step whose file is not attached to the case | Fix item |
+| 6 | A code from SMS, a phone, or an authenticator app | Fix item |
+| 7 | A dialog step with no answer named, or an iOS permission alert step | Fix item |
+| 8 | Screen locations, click paths, or several goals in one step | Fix item |
+| 9 | A fixed wait | Fix item. In a smoke case, Reject for pipeline |
+| 10 | "As before", a relative URL, placeholder data, or prose that points at another case | Fix item |
+| 11 | A step after a call that assumes a page other than where the called case ends | Fix item |
+| 12 | A check that needs a typed value to survive a page reload | Fix item |
+
+## Repair
+
+Fix a case with `update_test_cases` and the `UPDATE_CONTENT` action. The action replaces all steps, so send the full step list and keep every Call Test Case step. Preview the changes and get one confirmation for the set. Then read each case back with `read_test_cases` and `content_type` `FLOW`, and compare the steps with the preview.
+
+### references/defect-report.md
+
+<!-- GENERATED from shared/references/defect-report.md - edit the source -->
+# Defect report template
+
+Read this before you call `create_defect` or write a tracker ticket by hand.
+
+Without a description, `create_defect` puts the raw error message in the ticket. A developer cannot reproduce from it. Build the description from the case and the result instead.
+
+## Fields
+
+| Field | What to write |
+|---|---|
+| Summary | The wrong behavior in one line. Never the raw error. |
+| Environment | AUT environment, host, browser, OS, and device. Take them from `find_test_results` with `include_details: true`. |
+| Build or version | The application build or version, when known. |
+| Preconditions | The account role and the data the steps need. |
+| Steps to reproduce | Numbered steps from sign-in, taken from the case steps. |
+| Expected | The expected result of the case. |
+| Actual | The observed values, the error detail, and the failed assertion. |
+| Evidence | The run link, the result ID, the session video chapter, and the artifact names. |
+| Severity proposal | A proposed severity with one reason. The user decides. |
+| Frequency | n of m runs, from the run history. |
+
+The minimum is six fields: name (the summary line), summary, expected, actual, steps to reproduce, and severity. Add the others when the data exists.
+
+## Example
+
+```text
+Summary:      Checkout total ignores the 10% coupon for a cart over 100 USD
+Environment:  Staging, Chrome 131, Windows 11
+Preconditions: Shopper role, cart with 2 items worth 120 USD, coupon SAVE10 active
+Steps:        1. Sign in as the shopper. 2. Open the cart. 3. Apply SAVE10. 4. Open checkout.
+Expected:     Total shows 108.00 USD.
+Actual:       Total shows 120.00 USD. Assertion "total equals 108.00" failed.
+Evidence:     Run 8842, result 551203, session chapter 4, checkout.png
+Severity:     Major (proposed). Customers pay the full price.
+Frequency:    3 of 3 runs since the last build
+```
+
+## Rules
+
+- Write it so a person can read and verify each line.
+- Leave out secrets and personal data. Mask account names and emails.
+- Never invent a stack trace, a defect key, or a value you did not observe.
+- File one defect per cluster. List the other affected cases in the description.
+- Check for duplicates with `fetch_defects` first.
+- Preview the summary and description, get one yes, call `create_defect`, then read back with `fetch_defects`.
+- For a finding in an AI feature, quote the prompt and the rubric line that the answer broke.
 
 ### references/failure-triage.md
 
@@ -115,6 +213,12 @@ Read this before you classify failures.
 | Product defect | An assertion on real app behavior failed. The app shows an unexpected error or state. The failure repeats across runs and environments. | File a defect with the failed result ID. |
 | Automation defect | Element not found or a locator error. A timing or wait failure. Stale test data. A step no longer matches the UI. The case passes on a rerun with no app change. | Route to `test-maintenance`. |
 | Environment or data | Infrastructure or network error. Account or permission error. A missing fixture. Wrong AUT state. A Test Execution - Cloud agent or tunnel problem. | Fix the environment, then rerun. |
+| Blocked, test-asset gap | A Run with AI result ends Blocked with "No test steps" (since Release 2026-11-19). | Fix the case. Do not file a product defect. |
+| Blocked, runner limit | A step ends Blocked with "Unsupported OTP". It needs a code from SMS, a phone, or an authenticator app (since Release 2026-12-10). | Move the step to a manual case, or use a test bypass code from the test data. |
+| Blocked, case-design gap | One step is over 12,000 characters. The case ends Blocked with a message that names the limit. | Split the step. Move long background into the description. |
+| AI Failure Analysis chip | The web app shows an AI Failure Analysis on a Blocked case (since Release 2026-12-03). An Environment issue chip marks an environment-bucket candidate. A Blocked chip comes with a reason per blocked step. | Treat Environment issue as a candidate and confirm it from the result data. For Blocked, read the reason first. |
+
+The Blocked rows stay in the "No verdict" block. They are not failures, so they never become product defects.
 
 Reproducibility is the strongest signal. A failure that repeats across environments and runs leans product. A failure that vanishes on a rerun leans automation or environment.
 
@@ -138,10 +242,23 @@ One check on the data: a stability result with all zeros while results show fail
 | Playwright trace | Run `npx playwright trace` on the trace file (Playwright 1.59 or later, checked October 2026). Read the failing step, the network calls, and the page state before it. |
 | Playwright error context | Playwright 1.60 added aria snapshots of the receiving element to `errorContext`. Read it to see what the page showed at the failing assertion. |
 | Uploaded JUnit from Playwright | From Playwright 1.59 the JUnit reporter writes an error element for some failures that used to be failure elements. Compare the failed count in True Platform with the source report before you triage. |
-| Run with AI result | Call `read_manual_ai_session` with the `manual_execution_id` and `session_id`. Pass `test_case_id` for step detail (`stepDetails` can be null). Check whether the agent misread the step or clicked the wrong control. A misread step is a test-side defect. Polling does not launch a session. |
+| Run with AI result | Call `read_run_with_ai_evidence` first with `response_format: "detailed"`. It is not in every tool list yet. It returns the actions, locators, typed values, and the runner's reason for the failed step. A result ID from `find_test_results` can return empty content from this tool, so pass `manual_result_id` or the execution ids. Else call `read_manual_ai_session` with the `manual_execution_id` and `session_id`. Pass `test_case_id` for step detail (`stepDetails` can be null). Check whether the agent misread the step or clicked the wrong control. A misread step is a test-side defect. Polling does not launch a session. The session video has one chapter per step. Cite the chapter of the failed step. Since Release 2026-12-10 Katalon AI in the web app reads the stored AI Verdict per failed case. |
 | Result error detail | Call `find_test_results` with filter_type `TEST_RESULT` and `include_details: true`. It adds the profile, browser, OS, device, error detail, and failed assertions. It returns no log content. |
 
 If an artifact link does not open, report the link as unreadable. Do not guess its content.
+
+## Run with AI verdict audit
+
+The AI runner grades its own steps, and its verdict can be wrong. Reported runner bugs include a blocked precondition graded FAILED and a Save step marked FAILED although the save succeeded. Some verdict bugs are still open. A tester who trusts the verdict files false bugs or clears real ones.
+
+Audit each FAILED or BLOCKED Run with AI result before you classify it:
+
+1. Read the session per result. Use `read_run_with_ai_evidence` when the tool list shows it (it is not in every tool list yet). Else use `read_manual_ai_session` with `test_case_id`.
+2. A precondition or setup step failed and no verification step ran. Reclassify the result as blocked.
+3. A verification step failed, but an earlier step shows the target state. Mark the verdict `suspect`. Get a second source before you classify: the cross-lane trust check (recipe R5 in `true-platform-testing`) or a manual recheck.
+4. The step text has a fixed wait. Record a case-design cause. Send the case to `test-maintenance` with `references/ai-runner-case-rules.md`.
+5. The feature is turned off for the organization. Mark the result `gated`. It is not a failure.
+6. Report the audited counts next to the runner's counts. Correct a result with `update_test_results` only on an active run that the user created. Preview the change and get a yes first.
 
 ## Clustering
 
@@ -152,6 +269,7 @@ Group by the tuple (failing step, error message, object or locator). One cluster
 - `rerun_execution` reruns an automated Studio, KRE, or Test Execution - Cloud execution. For a manual TestPak or a Run with AI run, a new START goes through `update_test_run` in `execute-test`.
 - Call `read_execution` first to confirm the execution type. An execution ID alone does not authorize a rerun.
 - It consumes Test Execution - Cloud minutes and can change AUT data. Ask for consent before each call.
+- Since Release 2026-12-10 a finished Agentic run (the run type that Run with AI creates) reruns through a web action: the History row menu or the schedule's TEST RUNS tab. It creates a new run labelled "Rerun of #" and leaves the original unchanged. No MCP tool for it is known. The runner may run the latest case content even when a version was pinned. A pass on that rerun is still flaky evidence.
 - Use a rerun to test a hypothesis (flaky or environment). State the hypothesis first.
 - A pass on an unchanged rerun marks the case a flaky candidate. The failure stays on the record and the run does not turn green.
 - Rerun one representative per cluster. To rerun only that case, `job_targets` maps a job ID to the test case path and name. See the tool schema. Do not rerun in a loop.
@@ -162,7 +280,7 @@ Group by the tuple (failing step, error message, object or locator). One cluster
 - A failed test result ID is required. Get it from `find_test_results` (filter_type `TEST_RESULT` or `EXECUTION`).
 - Call `fetch_defects` before you file. A result whose `defects` list is empty has no linked defect. Group the failed results of one cluster in one call.
 - Call `list_alm_integrations` when the ALM integration is unknown. It returns the integration ID and the connection ID. `create_defect` needs both. Jira integrations also return the saved defect field mappings.
-- Ask the user for the summary when it is missing. Suggest the failed case name or "Defect for {test case name}". The description falls back to the result error message.
+- Ask the user for the summary when it is missing. Suggest the failed case name or "Defect for {test case name}". Build the description with `references/defect-report.md`. Without one, the platform falls back to the result error message, and a developer cannot reproduce from it.
 - Preview the defect text, get one confirmation, then call `create_defect`, as the write policy in the skill body requires. It files a real Jira or Azure DevOps bug.
 - Read the link back with `fetch_defects` and report the tracker URL the call returned.
 - Never invent a stack trace, a defect key, or an ALM project. If the ID or the integration is missing, report blocked and name the missing input.
@@ -173,12 +291,13 @@ Group by the tuple (failing step, error message, object or locator). One cluster
 Cluster 1: <signature>   (N cases)
   Classification: product | automation | environment
   Likely cause:   <one line from result data>
-  Evidence:       <history window, artifact link, trace step>
+  Evidence:       <history window, artifact link, trace step, session chapter>
+  Verdict audit:  runner <n> failed | audited <n> failed, <n> blocked, <n> suspect, <n> gated
   Cases:          <ids>
   Action:         file defect | repair (test-maintenance) | rerun after <fix>
 ```
 
-List results with no verdict in a separate block named "No verdict".
+List results with no verdict in a separate block named "No verdict". Give the Blocked reason for each one.
 
 ### references/write-policy.md
 
@@ -190,7 +309,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -220,6 +339,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

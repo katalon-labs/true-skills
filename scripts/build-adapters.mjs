@@ -57,7 +57,7 @@ const REPO = "true-skills";
 const REPO_URL = `https://github.com/${ORG}/${REPO}`;
 const PLUGIN_NAME = "katalon-true-platform";
 // The one place the release version lives. Every manifest and the marketplace read it from here.
-const PLUGIN_VERSION = "0.6.0";
+const PLUGIN_VERSION = "0.7.0";
 // Agent Plugins standard (https://agent-plugins.org) schema URLs, spec 1.0.0.
 const AP_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
 const AP_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";

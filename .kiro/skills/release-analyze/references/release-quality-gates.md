@@ -12,6 +12,7 @@ Use this reference to turn Katalon MCP quality data into a release readiness dec
 | Stability | Flaky, always failing, newly failing, and slow tests | `fetch_test_stability_metrics` with `return_tests` |
 | Configuration coverage | OS and browser coverage against the target matrix | `fetch_test_configuration_metrics` |
 | Execution health | Latest executions and per-result outcomes | `list_executions`, `read_execution`, `find_test_results` |
+| Release scope against test evidence | Change-list items, their cases, and the latest result per case in the window | `find_requirements`, `find_test_cases_by_requirement`, `search`, `find_test_results` |
 
 The metrics tools take an iteration, a date range, or both, as follows. `fetch_requirement_metrics` takes `iteration_type` and `iteration_name` only. The defect, test case, and configuration tools take a `filter` object with a mandatory `filter_type` (`ITERATION`, `DATE_RANGE`, or `DEFAULT`, which is the last 28 days). `fetch_test_stability_metrics` takes an `EXECUTION` or an `ITERATION` plus an optional `from_date` and `to_date`. It has no minimum-run parameter. `fetch_defect_metrics` returns `UNRESOLVED` defects unless you ask for `RESOLVED`, so a question about all defects needs two calls. State the iteration, date range, or window in the report.
 
@@ -19,7 +20,7 @@ The metrics tools take an iteration, a date range, or both, as follows. `fetch_r
 
 - Requirement coverage: total in-scope requirements, linked requirements, unlinked requirements, requirements with no tests, and requirements with no recent passing result.
 - Test coverage: total cases, automated and manual split when available, unexecuted tests, stale tests, and blocked tests.
-- Execution health: latest execution status, pass, fail, blocked, skipped, and not-run counts, pass rate, failed critical tests, and rerun status. A P0 or P1 test that failed and then passed on an unmodified rerun counts as a stability risk pending investigation. It is never a cleared blocker on its own.
+- Execution health: latest execution status, pass, fail, blocked, skipped, and not-run counts, pass rate, failed critical tests, and rerun status. A P0 or P1 test that failed and then passed on an unmodified rerun counts as a stability risk pending investigation. It is never a cleared blocker on its own. Report Agentic (Run with AI) results apart from Automated and Manual results.
 - Defect risk: unresolved defects, critical and high defects, defects linked to failed tests (`fetch_defects`), failed results with no linked defect, and unresolved release-blocking bugs. The metrics return distributions by priority and severity. Take reopened counts and blocking flags from the tracker.
 - Stability: flaky tests, repeated failures, recent pass and fail trend, and unstable configurations.
 - Configuration coverage: tested browsers, devices, environments, and OS combinations against the release target matrix.
@@ -32,6 +33,27 @@ Results are stale when they predate the latest build or the latest change to a l
 ## Requirement-based impact check
 
 Requirement links are the dependency map. For a release, run the cases linked to changed requirements first, then the rest of the regression set. After the cycle, record every case you would have skipped under that order that failed anyway. Report that count as the recall of the impact order. A recall below 100 percent means the links are incomplete, and the confidence drops.
+
+## Release scope against test evidence
+
+A coverage link shows that a case exists. It does not show that the case ran for this release. Compare the release change list with the results before the ship call.
+
+1. Take the change list. Call `find_requirements` with filter_type `ITERATION` or `RELATIVE`, and add the keys the user pastes.
+2. Find the cases per item with `find_test_cases_by_requirement`. If it returns none, call `search` with `types` `["test_case"]` and `include_documents: false`. Read a search hit before you count it.
+3. Read the latest result per case in the release window with `find_test_results`.
+4. Sort each item into one bucket: `tested and passed`, `tested and failed`, `case exists, not run`, `no case`, or `no testable surface (state the reason)`.
+
+Count the buckets in the readiness call:
+
+| Bucket | P0 or P1 item | Other item |
+|---|---|---|
+| `tested and passed` | Evidence | Evidence |
+| `tested and failed` | Blocker | Risk |
+| `case exists, not run` | Blocker | Risk |
+| `no case` | Blocker | Risk |
+| `no testable surface (state the reason)` | Name the reason | Name the reason |
+
+List every blocker by item key in Blocking Issues. Hand `no case` items to `create-test-cases` and not-run cases to `execute-test`.
 
 ## Suggested readiness decision
 

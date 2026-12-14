@@ -1,6 +1,6 @@
 # Katalon True Skills
 
-> Agent-neutral AI testing skills for Katalon True Platform (TestOps / TrueTest). Twenty-two skills cover the full software testing lifecycle - test plan, test design, test management and requirement traceability, test review, test execution and environments, real-user coverage from TrueTest, saved team conventions, failure analysis and release readiness, and test maintenance - operated from any AI coding agent's chat through the Katalon MCP server. Author the skill bodies once in `skills/`; a deterministic build generates native config for Claude Code, Codex, GitHub Copilot, Cursor, Kiro, Cline, Continue, the shared `.agents/skills/` folder, and any agent that reads AGENTS.md. Works on any model tier, from the largest models down to small ones, because every skill uses deterministic tool order, explicit stop conditions, and stated capability boundaries.
+> Agent-neutral AI testing skills for Katalon True Platform (TestOps / TrueTest). Twenty-four skills cover the full software testing lifecycle - test plan, test design, test management and requirement traceability, test review, test execution and environments, real-user coverage from TrueTest, saved team conventions, failure analysis and release readiness, release sign-off and fix verification, and test maintenance - operated from any AI coding agent's chat through the Katalon MCP server. Author the skill bodies once in `skills/`; a deterministic build generates native config for Claude Code, Codex, GitHub Copilot, Cursor, Kiro, Cline, Continue, the shared `.agents/skills/` folder, and any agent that reads AGENTS.md. Works on any model tier, from the largest models down to small ones, because every skill uses deterministic tool order, explicit stop conditions, and stated capability boundaries.
 
 ## Start here
 
@@ -29,13 +29,15 @@
 - [playwright-execute](https://github.com/katalon-labs/true-skills/blob/main/skills/playwright-execute/SKILL.md): run Playwright specs, upload to Katalon with @katalon/playwright-reporter, and verify the run.
 - [analyze-failures](https://github.com/katalon-labs/true-skills/blob/main/skills/analyze-failures/SKILL.md): stage 6 - triage failures (product vs automation vs environment), cluster, and file ALM defects.
 - [release-analyze](https://github.com/katalon-labs/true-skills/blob/main/skills/release-analyze/SKILL.md): stage 6 - produce a Ready / Ready with risk / Not ready release recommendation from quality metrics.
+- [release-signoff](https://github.com/katalon-labs/true-skills/blob/main/skills/release-signoff/SKILL.md): stage 6 - build the QE sign-off record per environment with evidence per scope item and a GREEN, AMBER, or RED status.
+- [verify-fix](https://github.com/katalon-labs/true-skills/blob/main/skills/verify-fix/SKILL.md): stage 6 - retest a shipped fix where it is deployed and write a verification note.
 - [test-reporting](https://github.com/katalon-labs/true-skills/blob/main/skills/test-reporting/SKILL.md): stage 6 - stakeholder quality metrics trended across releases.
 - [test-maintenance](https://github.com/katalon-labs/true-skills/blob/main/skills/test-maintenance/SKILL.md): stage 7 - detect flaky/broken cases, repair or regenerate, and feed gaps back into planning.
 - [true-platform-testing](https://github.com/katalon-labs/true-skills/blob/main/skills/true-platform-testing/SKILL.md): the lifecycle router: picks the focused skill by task, role, or stage for requests that span several stages.
 
 ## Combination recipes and prompts
 
-- [combination-recipes](https://github.com/katalon-labs/true-skills/blob/main/skills/true-platform-testing/references/combination-recipes.md): multi-skill playbooks (requirement-to-ship, coverage rescue, flaky cleanup, manual-to-automation, cross-lane trust check, traceability audit).
+- [combination-recipes](https://github.com/katalon-labs/true-skills/blob/main/skills/true-platform-testing/references/combination-recipes.md): multi-skill playbooks (requirement-to-ship, coverage rescue, flaky cleanup, manual-to-automation, cross-lane trust check, traceability audit, sessions to cases, release sign-off, customer issue to verified fix).
 - [prompt-recipes](https://github.com/katalon-labs/true-skills/blob/main/skills/true-platform-testing/references/prompt-recipes.md): copy-paste prompts plus cross-model and cross-agent execution notes.
 - [mcp-tool-index](https://github.com/katalon-labs/true-skills/blob/main/skills/true-platform-testing/references/mcp-tool-index.md): all 74 live Katalon MCP tools, one line each, tagged by lifecycle stage.
 

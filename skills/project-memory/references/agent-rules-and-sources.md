@@ -1,6 +1,6 @@
 # Agent Rules, review queue, and Sources
 
-Read this when someone asks how Agent Rules, the review queue, Custom Instructions, or Sources work. All of it is web UI or Katalon AI behavior. The memory tools only read rules and write personal memory. Captured on 2026-11-12 and 2026-11-13 unless a line says otherwise.
+Read this when someone asks how Agent Rules, the review queue, Custom Instructions, or Sources work. All of it is web UI or Katalon AI behavior. The memory tools only read rules and write personal memory. Captured on 2026-11-12 and 2026-11-13 unless a line says otherwise. Custom Instructions text updated 2026-12-14 from the Release 2026-11-19 notes.
 
 ## Agent Rules
 
@@ -16,12 +16,14 @@ Read this when someone asks how Agent Rules, the review queue, Custom Instructio
 - The list has Accept all and Dismiss all. Both act on every item in the list, so ask the person to read the items first.
 - A proposed record carries `status` `proposed` in `memory_read`. Treat it as a suggestion until a person accepts it.
 
-## Custom Instructions end on 2026-11-20
+## Custom Instructions retirement
 
-- After 2026-11-20 Katalon AI follows Agent Rules and Memory only. The product shows an "Ends Nov 20" pill and a notice with that date.
-- Active personal Custom Instructions moved into proposed agent rules. A person must accept them in Needs your review before they apply.
-- Project-scope Custom Instructions did not move. A project admin can re-create each one as an agent rule.
-- Retirement of the old screen was not live on 2026-11-13. Say "ends on 2026-11-20" and not "is gone".
+- Custom Instructions is retiring per account. Retirement reaches an account after the end date shown in the in-product notice for that account.
+- It was not on in production at the QE sign-off of Release 2026-11-19.
+- Until retirement reaches an account, custom instructions keep working there.
+- Active personal Custom Instructions arrive as proposed agent rules in Needs your review. A person must accept them before they apply.
+- Project-scope Custom Instructions did not move. A project admin re-creates each one as an agent rule in Settings, AI, Agent Rules.
+- Say "is retiring per account". Do not say "is gone", and do not quote a fixed end date.
 
 ## Sources
 

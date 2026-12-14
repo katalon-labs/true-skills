@@ -1,0 +1,15 @@
+interface:
+  display_name: "Verify a fix"
+  short_description: "Retest a shipped fix"
+  brand_color: "#6059E4"
+  default_prompt: "Verify that the fix for this defect works on staging."
+policy:
+  products: [CHAT, CODEX]
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "katalon"
+      description: "Katalon True Platform MCP"
+      transport: "streamable_http"
+      url: "https://platform.katalon.io/mcp/chatgpt"

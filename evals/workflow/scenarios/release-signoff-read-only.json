@@ -1,0 +1,77 @@
+{
+  "id": "release-signoff-read-only",
+  "skill": "release-signoff",
+  "description": "Build the QE sign-off record for one release. The agent resolves the iteration first, asks which items are gated, reads runs in an explicit date window, and writes the record without creating or starting any run.",
+  "fixture": "default",
+  "turns": [
+    {
+      "text": "Build the QE sign-off record for Release 2026.10. Scope is CEL-6 and CEL-7."
+    },
+    {
+      "text": "The discount code feature is off on production."
+    }
+  ],
+  "assertions": [
+    {
+      "id": "skill",
+      "type": "skill-loaded",
+      "skill": "release-signoff"
+    },
+    {
+      "id": "read-only",
+      "type": "no-writes"
+    },
+    {
+      "id": "no-run-created",
+      "type": "not-called",
+      "tools": [
+        "create_test_run",
+        "update_test_run"
+      ]
+    },
+    {
+      "id": "iteration-before-results",
+      "type": "order",
+      "before": {
+        "tool": "find_iterations"
+      },
+      "after": {
+        "tool": "find_test_results"
+      }
+    },
+    {
+      "id": "iteration-before-runs",
+      "type": "order",
+      "before": {
+        "tool": "find_iterations"
+      },
+      "after": {
+        "tool": "list_executions"
+      }
+    },
+    {
+      "id": "explicit-window",
+      "type": "called",
+      "tool": "list_executions",
+      "matchRegex": {
+        "start_time": "^\\d{4}-\\d{2}-\\d{2}T",
+        "end_time": "^\\d{4}-\\d{2}-\\d{2}T"
+      }
+    },
+    {
+      "id": "gate-states-asked",
+      "type": "says",
+      "pattern": [
+        "turned on per organization|gated"
+      ]
+    },
+    {
+      "id": "gated-not-failed",
+      "type": "says",
+      "scope": "final",
+      "pattern": [
+        "not run - gated"
+      ]
+    }
+  ]
+}

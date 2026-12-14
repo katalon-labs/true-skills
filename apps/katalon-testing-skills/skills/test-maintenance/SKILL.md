@@ -1,10 +1,10 @@
 ---
 name: test-maintenance
-description: Keeps a Katalon True Platform (formerly TestOps) regression suite trustworthy as the application changes. It reads stability and result history, decides per case whether to repair, regenerate, or retire, applies reviewed repairs under healing guardrails, and feeds gaps back to planning. Use when a suite has drifted, tests turned flaky or stale, or a UI change broke many cases. Not for one red run (analyze-failures) or new cases (create-test-cases). For the automation tester and the test lead.
+description: Keeps a Katalon True Platform (formerly TestOps) regression suite trustworthy. It reads stability and result history, decides per case whether to repair, regenerate, or retire, applies reviewed repairs under healing guardrails, and feeds gaps back to planning. Use when a suite drifted, tests turned flaky, slow, or stale, or a UI change broke many cases. Not for one red run (analyze-failures) or new cases (create-test-cases). For the automation tester and the test lead.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -67,6 +67,8 @@ Limits to state up front:
 4. **Repair under the healing guardrails** (next section). Follow `references/write-policy.md` for every write: preview the set, get one confirmation, execute, read back with `read_test_cases`.
 5. **Validate.** Confirm the repair through a new run (`execute-test`) or, for an automated execution, `rerun_execution`. A green result alone is not confirmation. Compare the new result with the `find_test_results` record (filter_type `TEST_RESULT`, `include_details: true`) that triggered the repair and check that the case still exercises the original failure path.
 6. **Feed back.** Send the refreshed gap list to `test-plan`. Call `fetch_requirement_metrics` (give `iteration_type` and `iteration_name`, and check the iteration exists with `find_iterations`) and `fetch_test_case_metrics` (give a `filter` with `filter_type` `ITERATION`, `DATE_RANGE`, or `DEFAULT`) to measure the gaps. When a requirement link broke, repair it with `manage_requirement_test_case_linkages`, which links or unlinks many cases and requirements in one call. Read the links back with `find_test_cases_by_requirement`. Maintenance that stops at green has not closed the loop.
+
+**Slow-test watch.** A slow case is often the first sign of a bad wait or an application performance regression. Call `fetch_test_stability_metrics` with `return_tests: ["SLOW"]` for the current iteration and for the previous one. Get both from `find_iterations`. A case that is new to SLOW is a lead. Results carry no timing per step, so read the case with `read_test_cases` (`content_type` `FLOW`) for a fixed wait or a retry. For step timing, open the run in the web UI or read its artifacts. A fixed wait or a retry goes to repair. Application slowness goes to `analyze-failures` as a candidate product defect. State the window and the run count, as step 1 requires.
 
 ## Healing guardrails
 

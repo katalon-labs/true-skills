@@ -2,7 +2,7 @@
 
 # AGENTS.md - Katalon True Platform skills
 
-This repo holds 22 testing skills for Katalon True Platform (formerly TestOps). Each skill is a folder with a `SKILL.md`. The source is `skills/<name>/SKILL.md`. Agents that scan `.agents/skills/` load the skills without more setup. Otherwise read a skill's `SKILL.md` when a request matches its `description`.
+This repo holds 24 testing skills for Katalon True Platform (formerly TestOps). Each skill is a folder with a `SKILL.md`. The source is `skills/<name>/SKILL.md`. Agents that scan `.agents/skills/` load the skills without more setup. Otherwise read a skill's `SKILL.md` when a request matches its `description`.
 
 ## Where to start
 

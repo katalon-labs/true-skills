@@ -1,10 +1,10 @@
 ---
 name: execute-test
-description: Runs existing Katalon True Platform (formerly TestOps) manual cases and suites as a TestPak, by hand or with Run with AI, starts automated suites on Katalon Test Execution - Cloud (formerly TestCloud), edits schedules, records manual results, and reports pass, fail and blocked counts. Use when the cases exist and the job is to run them. Not for coded Playwright runs (playwright-execute) or report files on disk (upload-report). For the manual tester.
+description: Runs existing Katalon True Platform (formerly TestOps) manual cases and suites by hand in a TestPak or as an Agentic run (Run with AI), starts automated suites on Katalon Test Execution - Cloud (formerly TestCloud), edits schedules, records manual results, and reports counts. Use when the cases exist and the job is to run them. Not for coded Playwright runs (playwright-execute) or report files on disk (upload-report). For the manual tester.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 
@@ -34,13 +34,13 @@ Not available through the MCP (use the web UI):
 Also not available:
 
 - Inspect the live AUT UI through the MCP. Use a browser tool for that.
-- Stop a running automated execution. `update_test_run` `END` closes a manual run, including a Run with AI session on it.
+- Stop a running automated execution. `update_test_run` `END` closes a manual run and its Run with AI session.
 - Guarantee that Run with AI finishes. The platform can block or fail a run.
 - Run manual cases through the automated lane.
 - Look up a run by its UI order number. Use `list_executions` and `read_execution`.
 - Return the signed-in user. No whoami tool exists. Omit `executor` in `create_test_run` to use the signed-in user.
 
-Read `references/capability-boundaries.md` when the scope is unclear. Read `references/write-policy.md` before any write. Read `references/execution-workflow.md` for the step order of a manual run and a Run with AI session. Read `references/testpak-and-run-with-ai.md` for the execution-mode table, the four ID spaces, lifecycle responses, environments, parallel runs and data-bound runs.
+Read `references/capability-boundaries.md` when the scope is unclear. Read `references/write-policy.md` before any write. Read `references/execution-workflow.md` for the step order of a manual run and a Run with AI session. Read `references/testpak-and-run-with-ai.md` for the execution-mode table, the four ID spaces, lifecycle responses, Agentic runs, parallel runs and data-bound runs.
 
 ## Resolve context
 
@@ -53,6 +53,8 @@ Ask only when several repositories fit equally, a required value is missing, or 
 ## Choose the lane
 
 Use the manual lane for manual cases, a manual suite, cases just created in Katalon, or any "Run with AI" request. Use the automated lane only for an automated suite or suite collection. A suite never mixes both types. If the user did not say manual or automated, ask before you call `create_test_run`.
+
+Since Release 2026-12-03 Run with AI creates an Agentic run. The web app starts one from Executions, Create, Create Agentic Test Run, or from Run with AI on a test case, a selection, or a suite. The manual run page no longer offers Run with AI. Through the MCP the path stays `create_test_run`, then `START` with `KATALON_AI`. Read the run back with `read_execution` and report the type it shows.
 
 A TestPak request is a manual run. Creating a suite alone does not create a TestPak. If the user only asks to create a run, call `create_test_run`, return the run link and its current status, and stop. Do not call `update_test_run` `START` and do not poll an AI session. A created run is not evidence that any test executed.
 
@@ -83,38 +85,43 @@ A TestPak is the manual run container. `update_test_run` drives it with one `upd
 - On an `unknown` outcome, read the run with `read_execution` before you retry. The other lifecycle outcomes are in `references/testpak-and-run-with-ai.md`.
 - A lifecycle stage is not a verdict. START and END never set a run to passed. An ended run can hold failed, blocked or skipped results, and its report can still be synchronizing.
 
-## Manual lane with Run with AI
+## Agentic run (Run with AI)
 
 1. Resolve the cases or suites. For a suite, call `read_test_suite`. For single cases, call `read_test_cases` with `test_case_ids` when the input is unclear or risky. Pass `content_type: "FLOW"` only when you need the steps.
 2. Call `read_auts` in the same turn, right before the run. Never reuse an AUT choice from an earlier turn. Reuse an explicit "skip AUT setup" or "no private access needed" answer from this conversation. An explicit skip wins over matching: omit both `aut_environment_id` and `default_aut_environment_url`, even when one environment matches. Reading `read_auts` does not authorize choosing an AUT. Do not configure one at `START`. The target must still be clear from the case steps or the user's words. Ask when it is not.
 3. Pick the AUT environment whose name or URL matches the target. If none exists and the user gave a URL, use it as `default_aut_environment_url`. Ask only when several AUTs fit equally.
-4. Ask the user for `browser_profile_mode` (`SHARED` or `SEPARATE`). Never infer it. The web UI opens with `SEPARATE` selected since 2026-10-29, and the tool still needs the user's answer. `SHARED` carries login state from case to case and can write to a live AUT. Separate runs in isolated browsers and can run in parallel. Shared runs the cases one after another. The environment is set by the organization, see "Run with AI environment".
+4. Ask the user for `browser_profile_mode` (`SHARED` or `SEPARATE`). Never infer it. The web UI opens with `SEPARATE` selected since 2026-10-29, and the tool still needs the user's answer. `SHARED` carries login state from case to case and can write to a live AUT. Since Release 2026-12-10 Shared keeps one browser session across the run's cases. A page reload can still drop typed values. The environment is set by the organization, see "Run with AI environment".
 5. If the AUT is not public, read `references/testcloud-and-private-aut.md` and settle the private-access choice before the run.
-6. After the consent preview, call `create_test_run` with `mode: "manual"` and a run name. See the tool schema for the `manual` fields. Do not pass `browser_version` or `os_version` unless the user gave them, and never pass `latest` there. Do not guess a version from memory. Beta builds are replaced at run time, see "Run with AI environment". Omit `executor`.
+6. After the consent preview, call `create_test_run` with `mode: "manual"` and a run name. See the tool schema for the `manual` fields. Do not pass `browser_version` or `os_version` unless the user gave them, and never pass `latest` there. Beta builds are replaced at run time, see "Run with AI environment". Omit `executor`.
 7. Call `update_test_run` with `update.action: "START"`, `execution_mode: "KATALON_AI"` and the user's `browser_profile_mode`. Use the platform `execution_id` of the run, never `manualExecutionId` or the UI order number. The preview already named this call.
-8. Call `read_manual_ai_session` once with the `manual_execution_id` and `session_id` that START returned, before you report any progress. Poll it until every case leaves TODO and IN_TESTING, or the platform returns a timeout or error. There is no push. Polling never launches a new session. Reuse a session you already know. Never call `create_manual_ai_session` as a retry over existing results.
+8. Call `read_manual_ai_session` once with the `manual_execution_id` and `session_id` that START returned, before you report any progress. Poll it until every case leaves TODO and IN_TESTING, or the platform returns a timeout or error. Polling never launches a new session. Reuse a session you already know. Never call `create_manual_ai_session` as a retry over existing results.
 9. Read the results (see "Read results") before you answer.
 
-`create_manual_ai_session` is the legacy launcher for a subset of cases. Use it only when the user asks for that subset and you did not call `START` on the run. Never call it before or after a `START` on the same run. It asks the user for `browser_profile_mode` and for `os` (`windows` or `linux`). Never default either. The organization's environment list still applies, so an `os` it does not allow can be refused.
+`create_manual_ai_session` is the legacy launcher for a subset of cases. Use it only when the user asks for that subset and you did not call `START` on the run. Never call it before or after a `START` on the same run. It needs `browser_profile_mode` and `os` (`windows` or `linux`) from the user. Never default either.
 
 ### Run with AI environment
 
-The organization sets which environments Run with AI may use. An admin can set a list, so what a user sees differs by organization. The rule covers the web UI and the MCP `START` call alike.
+An admin can set the environments Run with AI may use, so the picker differs by organization. The list covers the web UI and the MCP `START` alike.
 
 - No list set: Linux Chrome only, on the newest stable version, with no OS or browser picker.
 - List allows everything: the full picker.
 - List names pairs: only those pairs, and the first is the default. `latest` is rejected. A restricted run always pins a concrete stable version.
-- Windows and macOS rows need an organization with a Test Execution - Cloud desktop license. Native mobile without a license is refused with `TESTCLOUD_LICENSE_REQUIRED`. Read the error and tell the user.
+- Since Release 2026-12-03 Run with AI on any browser, Linux Chrome included, needs a Test Execution - Cloud license. The run is refused with "Run with AI requires a TestCloud license. Ask your organization admin to add one." A start from chat or the MCP is refused the same way. Check the license before the consent preview.
+- Windows and macOS rows also need a Test Execution - Cloud desktop license. Native mobile without a license is refused with `TESTCLOUD_LICENSE_REQUIRED`. Quote it to the user.
 - A beta browser build is replaced by the newest stable build of the same browser at run time. Do not promise a beta build.
-- A missing picker can mean "Linux Chrome only", not a bug. Do not offer an OS or browser the organization does not list. A 403 or "access denied" after a request for one version can mean that version is unavailable, not that the user lacks rights. Check the requested values first.
+- A missing picker can mean "Linux Chrome only", not a bug. Do not offer an OS or browser the organization does not list.
+- Since Release 2026-11-19 a refused environment names the reason and the usable environments. Quote both.
+
+`list_run_with_ai_environments` lists the allowed environments. It is not in every tool list yet, so use it only when your tool list shows it.
 
 Do not invent an environment field for `START`. Read the tool schema in your session.
 
 ### Parallel Run with AI
 
-- Only `SEPARATE` runs in parallel. `SHARED` runs the cases in order. Shared with a parallel limit can fail while the run prepares.
-- The web UI opens the parallel count at the number of selected cases and shows the effective maximum under it. The maximum is an organization and license setting. Do not state a fixed number.
-- The count never exceeds the Test Execution - Cloud licensed sessions for the environment type.
+- Only `SEPARATE` runs in parallel, each case in an isolated browser. `SHARED` runs the cases in order. Shared with a parallel limit can fail while the run prepares.
+- The web UI opens the parallel count at the number of selected cases and shows the effective maximum under it. Do not state a fixed number.
+- Since Release 2026-11-19 the count is capped at the Test Execution - Cloud license, and the dialogs stop a higher number.
+- The 2026-10-20 contract has no parallel field on `START`. If the session's `update_test_run` schema lists `max_parallel_cases`, pass only the number the user gave.
 - For several runs started in parallel, create one suite per run. Reusing one suite for several runs can mix cases. After each `create_test_run`, read the run and check it holds its own case.
 
 ### Data-bound cases
@@ -125,10 +132,6 @@ A manual case can be linked to a dataset. Only manual cases take datasets.
 - A placeholder with no value shows `(unresolved)` in the row. Report it as a data problem, not a product failure.
 - Ending the run early marks unfinished rows as skipped.
 - Dataset and per-row tools are not in every tool list yet. If your tool list has no dataset or run iteration tool, link datasets and read rows in the web UI. Do not invent a call.
-
-### Stopping a session
-
-To stop a Run with AI session, call `update_test_run` with `END`. It closes the whole run. If unfinished cases block the END, ask whether to skip them. Use `unfinished_cases: "SKIP"` only after an explicit yes.
 
 ## Manual lane by hand
 
@@ -182,6 +185,8 @@ Report these items:
 - For each passed case, check its prior result with `find_test_results`. Flag a pass that follows a recent failure, so a fix and a flake do not read the same.
 - Defects created or recommended.
 - Skipped cases and manual follow-up.
+- Since Release 2026-11-19 a case with no steps ends Blocked with "No test steps". Count it blocked and name it a test-asset gap. A step over 12,000 characters ends Blocked with a message that names the limit.
+- Agentic runs send no completion email, Slack notice, or email report yet, and have no timeout. Read the run later. Never promise a notice.
 - If every case passed, call `fetch_test_stability_metrics` with `filter_type: "EXECUTION"`, the `execution_id`, and `return_tests` set to `["FLAKY", "ALWAYS_FAIL", "NEW_FAILURE", "SLOW"]`. Without `return_tests` it returns metrics only. A suite with no failure history is an always-green risk to review. Treat an all-zero answer as unconfirmed, and cross-check with `find_test_results`.
 
 For a failed run, hand off to `analyze-failures`.
@@ -192,11 +197,11 @@ Before you file a defect, call `fetch_defects` with `filter: {"filter_type": "TE
 
 - Two kinds of "execution" ID exist: numeric TestOps IDs and Test Execution - Cloud strings. No tool converts one to the other.
 - `update_test_run` takes the platform `execution_id`. It rejects the UI order number and `manualExecutionId`.
-- `rerun_execution` is for an explicitly requested automated execution. Call `read_execution` first. An ID alone is no authorization. To start or resume a TestPak, use `update_test_run` `START`.
+- `rerun_execution` reruns only an automated execution the user asked to rerun. Call `read_execution` first. An Agentic rerun is a web action, see `references/executions-and-schedules.md`.
 - Four IDs name a manual run: `execution_id`, `manual_execution_id`, the UI order number and `execution_test_case_id`. Never swap them. `references/testpak-and-run-with-ai.md` says which call takes which.
 - `list_test_cloud_tunnels` needs `project_id`. Without it the call can fail with a project access error.
 - `update_test_results` succeeds only when the outcome is `applied` or `unchanged`.
-- Run with AI runs in a hosted browser that the organization's environment list allows. Linux Chrome is the default when no list is set. `browser_profile_mode` must come from the user.
 - `create_test_case` with AUTOMATED creates nothing. Suites reject a mix of manual and automated cases.
 - `delete_test_case` needs an explicit yes that names the case. Prefer `update_test_cases` or `move_test_case`.
+- Since Release 2026-12-10 Katalon AI chat in the web app no longer starts a TestPak. An MCP client still can, with `update_test_run` `START`.
 - The MCP is stateless. Carry IDs from call to call. Never rely on a prompt from the server.

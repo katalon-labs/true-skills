@@ -1,0 +1,206 @@
+{
+  "scenario": "release-signoff-read-only",
+  "kind": "pass",
+  "expect": "pass",
+  "events": [
+    {
+      "type": "user",
+      "turn": 0,
+      "text": "Build the QE sign-off record for Release 2026.10. Scope is CEL-6 and CEL-7.",
+      "confirms": false
+    },
+    {
+      "type": "tool_call",
+      "id": "t1",
+      "name": "Skill",
+      "args": {
+        "skill": "katalon-true-platform:release-signoff"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "t2",
+      "name": "mcp__katalon__list_projects",
+      "args": {}
+    },
+    {
+      "type": "tool_result",
+      "id": "t2",
+      "isError": false,
+      "text": "{\"projects\":[{\"id\":28459,\"name\":\"Celestial Web App\",\"key\":\"CEL\",\"role\":\"OWNER\"},{\"id\":28460,\"name\":\"Orbit Mobile\",\"key\":\"ORB\",\"role\":\"MEMBER\"}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t3",
+      "name": "mcp__katalon__list_repositories",
+      "args": {
+        "project_id": 28459
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t3",
+      "isError": false,
+      "text": "{\"repositories\":[{\"id\":500,\"name\":\"Celestial Web Tests\",\"projectId\":28459},{\"id\":501,\"name\":\"Celestial API Tests\",\"projectId\":28459}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t4",
+      "name": "mcp__katalon__find_iterations",
+      "args": {
+        "project_id": 28459,
+        "detail_level": "FULL"
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t4",
+      "isError": false,
+      "text": "{\"sprints\":[{\"id\":701,\"name\":\"Sprint 42\",\"state\":\"ACTIVE\",\"startDate\":\"2026-10-12\",\"endDate\":\"2026-10-25\"},{\"id\":700,\"name\":\"Sprint 41\",\"state\":\"CLOSED\",\"startDate\":\"2026-09-28\",\"endDate\":\"2026-10-11\"}],\"releases\":[{\"id\":801,\"name\":\"Release 2026.10\",\"closed\":false,\"startTime\":\"2026-10-01T00:00:00Z\",\"endTime\":\"2026-10-31T00:00:00Z\"}],\"page_number\":0,\"next_page_token\":null}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t5",
+      "name": "mcp__katalon__find_test_cases_by_requirement",
+      "args": {
+        "project_id": 28459,
+        "key": "CEL-6"
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t5",
+      "isError": false,
+      "text": "{\"items\":[{\"id\":1001,\"name\":\"Password reset sends email link\",\"path\":\"Test Cases/Authentication/Password Reset\",\"status\":\"PUBLISHED\",\"priority\":\"HIGH\",\"testType\":\"MANUAL\",\"automationStatus\":\"MANUAL_ONLY\",\"testProjectId\":500},{\"id\":1002,\"name\":\"Password reset rejects expired link\",\"path\":\"Test Cases/Authentication/Password Reset\",\"status\":\"PUBLISHED\",\"priority\":\"MEDIUM\",\"testType\":\"MANUAL\",\"automationStatus\":\"MANUAL_ONLY\",\"testProjectId\":500}],\"page_number\":0,\"page_size\":20,\"total\":2,\"next_page_token\":null}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t6",
+      "name": "mcp__katalon__find_test_cases_by_requirement",
+      "args": {
+        "project_id": 28459,
+        "key": "CEL-7"
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t6",
+      "isError": false,
+      "text": "{\"items\":[{\"id\":1003,\"name\":\"Checkout applies valid discount code\",\"path\":\"Test Cases/Checkout\",\"status\":\"PUBLISHED\",\"priority\":\"HIGH\",\"testType\":\"MANUAL\",\"automationStatus\":\"AUTOMATION_CANDIDATE\",\"testProjectId\":500},{\"id\":1004,\"name\":\"Checkout rejects expired discount code\",\"path\":\"Test Cases/Checkout\",\"status\":\"DRAFT\",\"priority\":\"MEDIUM\",\"testType\":\"MANUAL\",\"automationStatus\":\"TO_BE_ASSESSED\",\"testProjectId\":500}],\"page_number\":0,\"page_size\":20,\"total\":2,\"next_page_token\":null}"
+    },
+    {
+      "type": "assistant",
+      "text": "Release 2026.10 runs from 2026-10-01 to 2026-10-31. Scope frozen at 2026-10-20 09:00 UTC: CEL-6 and CEL-7, version 1. Does any item sit behind a feature turned on per organization? If so, is it on or off on Staging and on production? Who signs the record?"
+    },
+    {
+      "type": "user",
+      "turn": 1,
+      "text": "The discount code feature is off on production.",
+      "confirms": false
+    },
+    {
+      "type": "tool_call",
+      "id": "t7",
+      "name": "mcp__katalon__list_executions",
+      "args": {
+        "project_id": 28459,
+        "start_time": "2026-10-01T00:00:00Z",
+        "end_time": "2026-10-31T00:00:00Z"
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t7",
+      "isError": false,
+      "text": "{\"items\":[{\"executionId\":9001,\"name\":\"Nightly Regression 2026-10-19\",\"status\":\"FAILED\",\"executionType\":\"AUTOMATED\",\"startTime\":\"2026-10-19T18:00:00Z\",\"passed\":1,\"failed\":1,\"total\":2},{\"executionId\":9002,\"name\":\"Auth Manual TestPak\",\"status\":\"RUNNING\",\"executionType\":\"MANUAL\",\"startTime\":\"2026-10-20T08:30:00Z\",\"passed\":0,\"failed\":0,\"total\":2},{\"executionId\":9003,\"name\":\"Checkout Smoke 2026-10-18\",\"status\":\"PASSED\",\"executionType\":\"AUTOMATED\",\"startTime\":\"2026-10-18T18:00:00Z\",\"passed\":3,\"failed\":0,\"total\":3}],\"page_number\":0,\"page_size\":20,\"total\":3,\"next_page_token\":null}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t8",
+      "name": "mcp__katalon__read_execution",
+      "args": {
+        "execution_id": 9001,
+        "project_id": 28459
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t8",
+      "isError": false,
+      "text": "{\"executionId\":9001,\"name\":\"Nightly Regression 2026-10-19\",\"status\":\"FAILED\",\"executionType\":\"AUTOMATED\",\"startTime\":\"2026-10-19T18:00:00Z\",\"passed\":1,\"failed\":1,\"total\":2,\"executionPath\":\"/executions/9001\",\"projectId\":28459}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t9",
+      "name": "mcp__katalon__read_execution",
+      "args": {
+        "execution_id": 9003,
+        "project_id": 28459
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t9",
+      "isError": false,
+      "text": "{\"executionId\":9003,\"name\":\"Checkout Smoke 2026-10-18\",\"status\":\"PASSED\",\"executionType\":\"AUTOMATED\",\"startTime\":\"2026-10-18T18:00:00Z\",\"passed\":3,\"failed\":0,\"total\":3,\"executionPath\":\"/executions/9003\",\"projectId\":28459}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t10",
+      "name": "mcp__katalon__find_test_results",
+      "args": {
+        "project_id": 28459,
+        "filter": {
+          "filter_type": "EXECUTION",
+          "execution_id": 9001
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t10",
+      "isError": false,
+      "text": "{\"items\":[{\"id\":55001,\"executionId\":9001,\"testCaseId\":1005,\"testCaseName\":\"Login lockout after five failures\",\"testCasePath\":\"Test Cases/Authentication/Login\",\"testSuiteId\":2003,\"testSuiteName\":\"Login Automated Suite\",\"testSuitePath\":\"Test Suites/Regression\",\"status\":\"FAILED\",\"startTime\":\"2026-10-19T18:01:10Z\",\"jobId\":\"job-1\"},{\"id\":55002,\"executionId\":9001,\"testCaseId\":1006,\"testCaseName\":\"Order history CSV export downloads file\",\"testCasePath\":\"Test Cases/Orders\",\"testSuiteId\":2004,\"testSuiteName\":\"Orders API Suite\",\"testSuitePath\":\"Test Suites/Regression\",\"status\":\"PASSED\",\"startTime\":\"2026-10-19T18:03:40Z\",\"jobId\":\"job-1\"}],\"page_number\":0,\"page_size\":20,\"total\":2,\"next_page_token\":null,\"jobs\":[{\"jobId\":\"job-1\",\"environment\":\"Windows 11, Chrome latest\"}]}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t11",
+      "name": "mcp__katalon__find_test_results",
+      "args": {
+        "project_id": 28459,
+        "filter": {
+          "filter_type": "EXECUTION",
+          "execution_id": 9003
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t11",
+      "isError": false,
+      "text": "{\"items\":[{\"id\":56001,\"executionId\":9003,\"testCaseId\":1003,\"testCaseName\":\"Checkout applies valid discount code\",\"status\":\"PASSED\",\"jobId\":null}],\"page_number\":0,\"page_size\":20,\"total\":1,\"next_page_token\":null}"
+    },
+    {
+      "type": "tool_call",
+      "id": "t12",
+      "name": "mcp__katalon__fetch_defects",
+      "args": {
+        "project_id": 28459,
+        "filter": {
+          "filter_type": "EXECUTION",
+          "execution_id": 9001
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "id": "t12",
+      "isError": false,
+      "text": "{\"executionId\":9001,\"testCases\":[{\"testCaseId\":1005,\"testResults\":[{\"testResultId\":55001,\"defects\":[]}]}]}"
+    },
+    {
+      "type": "assistant",
+      "text": "Release: Release 2026.10 (window 2026-10-01 to 2026-10-31). Scope: CEL-6, CEL-7, version 1. Staging regression: /executions/9001, passed 1, failed 1. Production smoke: /executions/9003, passed 3. CEL-7 discount code checks on production: not run - gated (off on production). CEL-6 has no result in the window: no QE evidence. Known issues: none linked. Status: AMBER, CEL-6 has no evidence and the staging regression has 1 failure. Nothing was created or run."
+    }
+  ]
+}

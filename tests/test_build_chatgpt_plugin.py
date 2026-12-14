@@ -277,11 +277,11 @@ class BuildChatGPTPluginTests(unittest.TestCase):
         self.assertEqual(len(zips), 1, output)
         with zipfile.ZipFile(zips[0]) as archive:
             names = archive.namelist()
-            # AC-58: only plugin.json, mcp.json, skills/** and assets/**, with 22 skills directly under skills/.
+            # AC-58: only plugin.json, mcp.json, skills/** and assets/**, with 24 skills directly under skills/.
             for name in names:
                 self.assertTrue(name in ("plugin.json", "mcp.json") or name.startswith(("skills/", "assets/")), name)
             skills = {n.split("/")[1] for n in names if n.startswith("skills/")}
-            self.assertEqual(len(skills), 22, sorted(skills))
+            self.assertEqual(len(skills), 24, sorted(skills))
             self.assertIn("get-started", skills)
             for skill in skills:
                 self.assertIn(f"skills/{skill}/SKILL.md", names)

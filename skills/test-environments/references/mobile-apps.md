@@ -53,6 +53,16 @@ Update (destructive: it redirects every run that uses the alias):
 
 IDs are strings in these payloads.
 
+## Permission and system alerts
+
+Since Release 2026-12-10, Run with AI answers Android permission alerts. A step such as `Answer the location alert with While using the app` works on Android.
+
+- iOS permission alerts are not covered.
+- The notification alert at first launch is not covered on either platform.
+- For those, pre-grant the permissions on the device or app, or drop the alert steps from the case.
+
+Run with AI on mobile browsers is not available yet.
+
 ## Delete an app
 
 `delete_test_cloud_app` takes `project_id` and `app_ids` (a list of strings). It removes apps for good.

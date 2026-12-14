@@ -1,10 +1,10 @@
 ---
 name: get-started
-description: Onboards a person to Katalon True Platform (formerly TestOps) right after the connection succeeds, confirming it with a project list and choosing the default project, repository, and Run with AI target in at most two questions. Use when the user has just connected, asks to get started, or has no default project stored. Not for installing or configuring an MCP client (platform-setup) or for designing or running tests.
+description: Onboards a person to Katalon True Platform (formerly TestOps) after the connection succeeds, confirms it with a project list, and picks the default project, repository, and Run with AI target in at most two questions. Use when the user has just connected, asks to get started, or has no default project stored. Not for installing or configuring an MCP client (platform-setup) or for designing or running tests.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 

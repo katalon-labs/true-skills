@@ -1,6 +1,6 @@
 ---
 name: Katalon Test Case to Studio
-description: "Converts Katalon True Platform manual test cases into Katalon Studio automation in a local Studio Test Project, covering the .tc file, its Groovy script, Object Repository test objects, and data-driven suite bindings. Use when a manual case must become a Studio case, or when the question is whether a headless katalonc run is possible. Not for uploading a finished report (upload-report) or Playwright code (test-case-to-playwright). For the automation tester."
+description: "Converts Katalon True Platform manual test cases into Katalon Studio automation in a local Studio project, covering the .tc file, Groovy script, test objects, and data-driven suite bindings. Use when a manual case must become a Studio case, or to check whether a headless katalonc run is possible. Not for uploading a finished report (upload-report) or Playwright code (test-case-to-playwright). For the automation tester."
 alwaysApply: false
 ---
 
@@ -108,6 +108,14 @@ Studio has no page-object classes. `Object Repository/` is the equivalent layer,
 - Prefer stable properties: `id`, `name`, `aria-label`, visible text. Set `<isSelected>true</isSelected>` only on the properties you want matched. Use XPath only when the application offers nothing better, and say so.
 - Test objects hold locators. They do not hold assertions.
 - Do not change `<isSelected>` on an existing object to make a run pass. Studio self-healing also edits those flags, and a person approves its changes in Studio.
+
+## From a passed Agentic session
+
+Since Release 2026-12-10, a passed AI session can show a Hand off to automation tab, turned on per organization (off by default, no QE pass yet). Pick the framework, and True Platform writes a prompt for the coding agent.
+
+Through the MCP, read the trace with `read_run_with_ai_evidence` and `response_format: "detailed"` for locators, typed values, and assertions. It is not in every tool list yet. Otherwise use `read_manual_ai_session`, which gives step names and status only.
+
+Reuse Object Repository test objects and custom keywords. Create new ones only when nothing matches, and report the reused and created counts. A trace is one passing path: assert the case's expected results, not incidental text. The prompt can count blank steps, so compare its step count with the case.
 
 ## Authoring Rules
 

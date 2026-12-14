@@ -1,10 +1,10 @@
 ---
 name: upload-report
-description: Uploads finished Katalon Studio, JUnit XML, or Playwright reports to Katalon True Platform (formerly TestOps) and verifies that the run landed with matching counts. Use when a report folder or XML file already sits on disk, an auto-upload failed, or Katalon Test Execution - Local (formerly KRE) must run first. Not for a Playwright suite that has not run (playwright-execute) or Run with AI (execute-test). For the automation tester.
+description: Uploads finished Katalon Studio, JUnit XML, or Playwright reports to Katalon True Platform (formerly TestOps) and verifies the run landed with matching counts. Use when a report already sits on disk, an auto-upload failed, or Katalon Test Execution - Local (formerly KRE) must run first. Not for a Playwright suite that has not run (playwright-execute) or Run with AI (execute-test). For the automation tester.
 license: MIT
 compatibility: Requires the Katalon True Platform MCP server and network access. Uploads also need Java (Report Uploader), the Katalon CLI (Studio reports), or Node.js 18 or later (Playwright reporter), by report type.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mcp-contract: "katalon-docs-2026-10"
 ---
 

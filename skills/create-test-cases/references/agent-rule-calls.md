@@ -6,7 +6,9 @@ Read this when a project agent rule names a shared flow, or when a generated dra
 
 An agent rule is a project rule that an admin sets on the Agent Rules screen. Read the rules with `memory_list` and `memory_read`. A rule can say "start every case with the login case".
 
-Since the 2026-11-05 release, a Katalon AI draft gets one Call Test Case step at step 1 when such a rule applies. The step is a call action that points at the shared case, not a plain step. If the prompt names a call itself, the prompt wins over the rule.
+Since the 2026-11-05 release, a Katalon AI draft gets one Call Test Case step at step 1 when such a rule applies. The step is a call action that points at the shared case. It is never a plain step. If the prompt names a call itself, the prompt wins over the rule.
+
+Since Release 2026-12-10 a call step reports in the run like this. Its result rolls up every child step of the called case, for example "2 of 2 passed". The next step starts from the page where the called case ended. Write that next step from that page.
 
 ## Known gaps
 

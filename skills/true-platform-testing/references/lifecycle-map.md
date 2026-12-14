@@ -44,11 +44,15 @@ Seven stages, each with its skill and its MCP tools. Read this when you route a 
                  confirm_artifact_upload, build_schedule, list_executions, read_execution,
                  find_test_results
 
-6 ANALYZE ...... analyze-failures + release-analyze  (+ test-reporting)
+6 ANALYZE ...... analyze-failures + release-analyze  (+ test-reporting, verify-fix, release-signoff)
                  find_test_results, list_execution_outputs, fetch_defect_metrics,
                  fetch_test_case_metrics, fetch_test_stability_metrics,
                  fetch_test_configuration_metrics, fetch_requirement_metrics,
                  rerun_execution, fetch_defects, list_alm_integrations, create_defect
+                 verify-fix: fetch_defects, find_test_results, create_test_case,
+                 create_test_run, update_test_run, read_manual_ai_session
+                 release-signoff: find_iterations, list_executions, read_execution,
+                 find_test_results, fetch_defects, fetch_defect_metrics
 
 7 MAINTAIN ..... test-maintenance
                  fetch_test_stability_metrics, find_test_results, read_execution,
@@ -79,10 +83,10 @@ Four roles. The synonyms are prose only. They help someone who uses the industry
 
 | Role | Also called | Comes here to | Starts at | Then |
 |---|---|---|---|---|
-| Manual tester | QA analyst, test analyst, QA engineer | turn a written requirement into cases and run them | `create-test-cases` | `execute-test`, `analyze-failures` |
+| Manual tester | QA analyst, test analyst, QA engineer | turn a written requirement into cases and run them | `create-test-cases` | `execute-test`, `analyze-failures`, `verify-fix` |
 | Automation tester | SDET, automation engineer, QA engineer | turn cases into code, run it, and send the results to the platform | `test-case-to-playwright` | `playwright-execute`, `upload-report`, `test-maintenance` |
-| Test lead | QA lead, QE lead, test coordinator | scope the cycle, judge readiness, keep the suite healthy | `test-plan` | `test-review`, `test-management`, `release-analyze` |
-| Test manager | QA manager, QE manager, head of quality | read coverage and risk, and call ship | `release-analyze` | `test-review`, `test-management`, `test-reporting` |
+| Test lead | QA lead, QE lead, test coordinator | scope the cycle, judge readiness, keep the suite healthy | `test-plan` | `test-review`, `test-management`, `release-analyze`, `release-signoff` |
+| Test manager | QA manager, QE manager, head of quality | read coverage and risk, and call ship | `release-analyze` | `test-review`, `test-management`, `test-reporting`, `release-signoff` |
 
 A skill sits in this table when a request in role terms, naming no skill, should land there first. Everything else comes by handoff. "QA engineer" maps to two roles on purpose. Resolve it with one question. Never guess.
 
@@ -109,6 +113,7 @@ When no skill owns a row, route to the fallback and state the boundary out loud.
 | How many testers, how long, for this release | `test-estimation` | none |
 | Which product areas carry the most risk this quarter | `test-plan` | per-cycle ranking only. No portfolio skill exists |
 | Organize our test cases, they are a mess | `test-management` | none |
+| Export test cases or push them to Azure DevOps | `test-management` | the export tools are not in every tool list yet. A push needs a yes |
 | Which requirements have no coverage | `test-management` | none |
 | Is this suite good enough for the pipeline | `test-review` | none |
 | Run these cases and tell me what broke | `execute-test` | none |
@@ -125,7 +130,7 @@ When no skill owns a row, route to the fallback and state the boundary out loud.
 | Add a team rule, or ask why the agent ignored a rule | `project-memory` | a project admin sets Agent Rules in the web UI. New rules get an automatic tag. This skill cannot create one |
 | Review proposed rules or memories | `project-memory` | the Needs your review list holds them in the web UI. Accept all and Dismiss all live there |
 | Katalon AI seems to ignore our memory | `project-memory` | the Sources switch can turn Project memory off for one chat. An empty read can mean that |
-| Custom Instructions are going away | `project-memory` | they end 2026-11-20. Active personal ones moved to proposed Agent Rules. Project-scope ones did not move |
+| Custom Instructions are going away | `project-memory` | retirement rolls out per account. Until it reaches an account, custom instructions keep working. Active personal ones arrive as proposed Agent Rules. Project-scope ones did not move |
 | Turn TC-1042 into a Playwright spec | `test-case-to-playwright` | none |
 | Turn TC-1042 into a Katalon Studio test | `test-case-to-katalon-studio` | none |
 | Get my Playwright run into the platform | `playwright-execute` | none |
@@ -133,12 +138,20 @@ When no skill owns a row, route to the fallback and state the boundary out loud.
 | Turn this manual case into a Cypress spec | `test-case-to-playwright` as the pattern, `upload-report` through a JUnit reporter | no Cypress skill exists |
 | Turn this manual case into a Selenium test | `upload-report`, JUnit XML path only | no Selenium skill exists |
 | Wire this into CI | `playwright-execute` and `upload-report` | both expose commands CI can run. No CI setup skill exists |
+| Turn this passed AI session into automation | `test-case-to-playwright` or `test-case-to-katalon-studio` | Hand off to automation is turned on per organization and has no QE pass yet |
 | This run failed, is it us or the app | `analyze-failures` | none |
+| Did the AI runner grade this right | `analyze-failures` | verdict audit. Check the verdict against the step evidence before you trust it |
 | File the bugs for these failures | `analyze-failures` | needs a failed result ID and an ALM integration |
 | Rerun the failed execution | `analyze-failures` | only an automated execution reruns. A TestPak restarts with `update_test_run` |
 | Our suite is flaky | `test-maintenance` | none |
 | Which tests went flaky this month | `test-maintenance` | none |
+| Which tests got slower | `test-maintenance` | none |
 | Can we ship 3.2 | `release-analyze` | none |
+| Sign off this release for QE, staging and production | `release-signoff` | flag states come from the user. Posting to Confluence or Slack is outside the MCP |
+| Which release items have no QE evidence | `test-plan` before the cycle, `release-signoff` after it | none |
+| The fix for CEL-231 shipped, prove it works | `verify-fix` | the MCP cannot move the Jira or Azure DevOps ticket. Merged is not deployed: ask where the fix runs |
+| A customer reported a bug, reproduce it | `verify-fix` | mask personal data before you quote the report |
+| Do the whole release-readiness flow in one Katalon AI chat | `true-platform-testing` | since Release 2026-11-19 Katalon AI runs on a new agent framework and chains steps in one chat. A large list first returns a preview with a total, so ask for the full list before you count |
 | I need a status deck for the steering committee | `test-reporting` | none |
 | Trend escaped defects across the last four releases | `test-reporting` | the MCP keeps no history. Trends need period snapshots |
 | What should we change about how we test | `test-maintenance` | asset-level gap list only. No retrospective skill exists |

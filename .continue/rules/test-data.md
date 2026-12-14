@@ -1,6 +1,6 @@
 ---
 name: Katalon Test Data
-description: "Designs the data a Katalon True Platform (formerly TestOps) test case runs on. Covers which values and records a case needs, Datasets in the web UI, keeping literals and credentials out of steps, and how to seed and reset state for manual and automated lanes. The MCP has no confirmed test data tool; dataset tools are not in production tool lists yet. Use when the steps are settled and values, fixtures, or cleanup block the run. Not for writing steps (create-test-cases) or code (test-case-to-playwright). For the manual tester and the automation tester."
+description: "Designs the data a Katalon True Platform (formerly TestOps) test case runs on. Covers the values a case needs, keyed per-step Test Data, web UI Datasets, keeping credentials out of steps, and seeding and resetting state. Use when the steps are settled and values, fixtures, or cleanup block the run. Not for writing steps (create-test-cases) or code (test-case-to-playwright). For the manual tester and the automation tester."
 alwaysApply: false
 ---
 
@@ -20,7 +20,7 @@ Four different things in the Katalon world are called "test data". The MCP reach
 - **Cannot, at all:**
   - **Test-data entities.** A standalone Test Data object (CSV, Excel, internal, database) is a Katalon Studio desktop artifact. The MCP does not create, read, or bind it.
   - **Datasets.** A dataset is a table of rows that a manual case binds to in the web UI. No tool in the confirmed contract reads or writes one. Read `references/datasets.md` before you plan a data-driven manual case.
-  - **Secrets and variables.** Project `SECRET` and `VAR` entries live in the platform UI under Settings, Configurations, Secrets & Variables. Steps reference them as `<<KEY>>`. They apply to cloud-hosted execution only and are scoped to the project. No tool reads or writes them.
+  - **Secrets and variables.** Project `SECRET` and `VAR` entries live in the platform UI under Settings, Configurations, Secrets & Variables. Steps reference them as `<<KEY>>`. They apply to cloud-hosted execution only and are scoped to the project. Since Release 2026-12-03, typing `<<` in the step editor lists the project keys, so check a key name there before you write it into a step. Admins can edit variables and replace secrets, and each change writes an audit row. No MCP tool reads or writes them.
   - **Seeding, teardown, database access, or API calls.** Nothing in the MCP creates or destroys application state.
   - **Requirement creation.** Requirements sync from Jira or Azure DevOps. Create them there, then find and link.
 - **Do not invent tools.** No confirmed tool exists for fixtures, secrets, seeding, environment reset, or database queries. Eight dataset and vault parameter tools are announced but are not in every tool list yet (`find_datasets`, `manage_dataset`, `read_test_case_data`, `manage_test_case_data`, `find_vault_params`, `manage_vault_params`, `find_run_iterations`, `update_run_iteration`). Use one only if your tool list shows it. Otherwise use the web UI. When a workflow seems to need any other tool, use the workaround below and state the boundary.
@@ -60,15 +60,18 @@ Concrete values do not belong in step text or in a spec file. They belong in a n
 
 | Data | Manual lane | Automation lane |
 |---|---|---|
-| Values the step consumes | per-step Test Data column, or a dataset column when one case runs on many rows | typed fixture or factory module |
+| Values the step consumes | keyed per-step Test Data (`key: value`, `key=value`, or JSON), or a dataset column when one case runs on many rows | typed fixture or factory module |
+| A file an upload step sends | the file attached to the test case, named in the step | a fixture file checked in next to the spec |
 | State that must pre-exist | case Pre-condition, with the seed command named | `globalSetup` or a fixture that creates it |
 | Environment or AUT URL | Pre-condition, or the AUT environment from `read_auts` | config or env var, never a literal in a spec |
 | Credentials and tokens | `<<KEY>>` reference to Secrets & Variables | environment variable, never checked in |
 | Cleanup | an explicit reset step in the Pre-condition or final step | teardown in the fixture that created the state |
 
-Two rules follow from it.
+Four rules follow from it.
 
 - A step reads `Enter the loyalty email`. It never reads `Enter qa+cel9@example.com`. The value goes in the Test Data column, so the step survives a data change.
+- Always key the per-step Test Data. Since Release 2026-12-10, `{{key}}` in a step reads that step's Test Data written as `key: value`, `key=value`, or JSON. A step `Enter {{email}} in the Email field` with Test Data `email: qa.user+01@example.test` types that address. A bare value with no key fails to resolve.
+- For an upload step, attach the file to the test case and name the file in the step. Since Release 2026-12-03 the AI runner uploads a file attached to the case. Some upload pages still stop and ask for input, so plan a manual fallback for those.
 - A fixture owns creation and destruction of the same record. If one function creates it and a different one deletes it, they drift and the second run fails.
 
 ## Credentials are not test data
@@ -128,16 +131,16 @@ Pre-condition:
   Cart is empty. Log in as the seeded account.
 
 | Step | Test Step                          | Expected Result                         | Test Data                          |
-| 1    | Navigate to the storefront         | Storefront home page is displayed       | {AUT_URL}                          |
-| 2    | Log in as the loyalty shopper      | Account menu shows the Silver badge     | qa+cel9-<run-stamp>@example.com / {LOYALTY_PASSWORD} |
-| 3    | Add the listed phone to the cart   | Cart subtotal shows 500.00              | Model A-500, quantity 1, 500.00    |
+| 1    | Navigate to the storefront         | Storefront home page is displayed       | url: {AUT_URL}                     |
+| 2    | Log in as {{email}}                | Account menu shows the Silver badge     | {"email": "qa+cel9-<run-stamp>@example.com", "password": "{LOYALTY_PASSWORD}"} |
+| 3    | Add {{model}} to the cart          | Cart subtotal shows 500.00              | {"model": "A-500", "quantity": 1}  |
 | 4    | Open the cart                      | Loyalty discount line shows -50.00 and the order total shows 450.00 | N/A |
 
 Teardown: delete the seeded account with
   npm run seed -- --teardown --stamp <run-stamp>
 ```
 
-**Expected output of the verification.** `read_test_cases` with `content_type` `FLOW` on `TC-2101` returns a non-empty Test Data value on steps 1 to 3, the seed command inside the pre-condition, `{LOYALTY_PASSWORD}` as a reference with no literal, and the requirement link to `CEL-9` intact. If the Test Data column comes back empty, the update did not land. Re-issue the single update call. Never create a second case.
+**Expected output of the verification.** `read_test_cases` with `content_type` `FLOW` on `TC-2101` returns a keyed Test Data value on steps 1 to 3, the seed command inside the pre-condition, `{LOYALTY_PASSWORD}` as a reference with no literal, and the requirement link to `CEL-9` intact. If the Test Data column comes back empty, the update did not land. Re-issue the single update call. Never create a second case.
 
 **Step 4 output, the automation lane.** The same contract as a typed factory, with creation and destruction in one place:
 
@@ -236,6 +239,15 @@ Concrete values inside step text are invisible to everyone who needs them: the n
 - **Automation lane.** Values go in a typed fixture or factory. Nothing that varies by environment is a literal in a spec.
 - **Both lanes reference the same records.** If the manual case says "a Silver-tier account seeded by `npm run seed -- --profile loyalty-silver`" and the fixture calls a different endpoint, the two lanes are testing two different applications.
 
+Key the per-step Test Data. Since Release 2026-12-10, `{{key}}` in a step reads that step's Test Data written as `key: value`, `key=value`, or JSON. A bare value with no key fails.
+
+```text
+Step:       Enter {{email}} in the Email field
+Test Data:  email: qa.user+01@example.test
+```
+
+The runner types `qa.user+01@example.test`. Change the Test Data and the step stays the same.
+
 A step that reads `Enter the loyalty email` survives a data change. A step that reads `Enter qa+cel9@example.com` has to be rewritten every time, in every case that mentions it.
 
 ## Personally identifying data
@@ -261,6 +273,7 @@ Run this before declaring a data design done.
 - [ ] Every requirement condition maps to at least one data class.
 - [ ] Every ordered condition has its boundary values, and a representative value alone does not count.
 - [ ] Every class names its expected outcome as well as its inputs.
+- [ ] Every per-step Test Data value carries a key, and every `{{key}}` in a step matches one.
 - [ ] No value that the test mutates is shared between cases.
 - [ ] Every key that must be unique carries a run stamp.
 - [ ] No credential, token, or real personal detail appears anywhere in the contract.
@@ -426,7 +439,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -456,6 +469,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

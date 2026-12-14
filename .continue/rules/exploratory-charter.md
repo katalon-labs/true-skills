@@ -1,6 +1,6 @@
 ---
 name: Katalon Exploratory Charter
-description: "Writes, runs, and debriefs timeboxed exploratory testing charters for Katalon True Platform (formerly TestOps). Records the outcome as session notes, optional manual results with uploaded evidence, and promoted test cases. Use when no script exists and the job is learning about a feature, rather than designing cases from a written requirement (create-test-cases) or triaging a failed run (analyze-failures). For the manual tester."
+description: "Writes, runs, and debriefs timeboxed exploratory testing charters for Katalon True Platform (formerly TestOps). Records session notes, optional manual results with evidence, and promoted test cases. Use when no script exists and the job is learning about a feature, rather than designing cases from a requirement (create-test-cases) or triaging a failed run (analyze-failures). For the manual tester."
 alwaysApply: false
 ---
 
@@ -28,13 +28,13 @@ Read `references/write-policy.md` before any write. Read `references/charter-and
 
 A session has no test result. `create_defect` needs a failed test result ID. Two paths exist. `create_defect` files a real Jira or Azure DevOps bug. Preview it and confirm.
 
-1. **Direct.** File the finding in Jira or Azure DevOps. This path needs no run.
+1. **Direct.** File the finding in Jira or Azure DevOps. This path needs no run. Use the same template for the tracker ticket.
 2. **Linked.** Promote the finding to a case, run it, and file from the failed result.
    1. Create the case (hand to `create-test-cases`).
    2. Start a manual run for it after the user confirms. This consumes capacity. Hand the run to `execute-test`. It creates the run with `create_test_run` and starts it with `update_test_run` (`START`, `execution_mode: "MANUAL"`).
    3. Reproduce the bug during the run. Record the result you observed with `update_test_results`. The tool needs an active run that you created. Treat only an `applied` or `unchanged` outcome as success. End the run with `update_test_run` (`END`) when every case has an outcome.
    4. Upload evidence (see "Evidence").
-   5. Call `fetch_defects` with `filter: {"filter_type": "TEST_RESULT", "test_result_ids": [<failed result ID>]}` to check that the result has no linked defect. Find the integration and connection IDs with `list_alm_integrations`. Ask the user for the defect summary if it is missing. Suggest the failed case name or "Defect for {test case name}". Show the summary, get a yes, then call `create_defect` with the failed result ID.
+   5. Call `fetch_defects` with `filter: {"filter_type": "TEST_RESULT", "test_result_ids": [<failed result ID>]}` to check that the result has no linked defect. Find the integration and connection IDs with `list_alm_integrations`. Ask the user for the defect summary if it is missing. Suggest the failed case name or "Defect for {test case name}". Write the description with `references/defect-report.md`. Show the summary, get a yes, then call `create_defect` with the failed result ID.
    6. Read the result back with `find_test_results` and `filter_type: "TEST_RESULT"`.
 
 Offer the direct path when the user has no ALM integration, or when the bug does not reproduce on demand. Never record a failed result for a bug you did not reproduce.
@@ -335,6 +335,56 @@ Expected: <one line>
 - **90 minutes** only with a second tester or a heavy setup cost, and only when the mission cannot be split.
 - **A charter that needs more than 90 minutes is two charters.** Split it on the mission. Do not split it on the clock.
 
+### references/defect-report.md
+
+<!-- GENERATED from shared/references/defect-report.md - edit the source -->
+# Defect report template
+
+Read this before you call `create_defect` or write a tracker ticket by hand.
+
+Without a description, `create_defect` puts the raw error message in the ticket. A developer cannot reproduce from it. Build the description from the case and the result instead.
+
+## Fields
+
+| Field | What to write |
+|---|---|
+| Summary | The wrong behavior in one line. Never the raw error. |
+| Environment | AUT environment, host, browser, OS, and device. Take them from `find_test_results` with `include_details: true`. |
+| Build or version | The application build or version, when known. |
+| Preconditions | The account role and the data the steps need. |
+| Steps to reproduce | Numbered steps from sign-in, taken from the case steps. |
+| Expected | The expected result of the case. |
+| Actual | The observed values, the error detail, and the failed assertion. |
+| Evidence | The run link, the result ID, the session video chapter, and the artifact names. |
+| Severity proposal | A proposed severity with one reason. The user decides. |
+| Frequency | n of m runs, from the run history. |
+
+The minimum is six fields: name (the summary line), summary, expected, actual, steps to reproduce, and severity. Add the others when the data exists.
+
+## Example
+
+```text
+Summary:      Checkout total ignores the 10% coupon for a cart over 100 USD
+Environment:  Staging, Chrome 131, Windows 11
+Preconditions: Shopper role, cart with 2 items worth 120 USD, coupon SAVE10 active
+Steps:        1. Sign in as the shopper. 2. Open the cart. 3. Apply SAVE10. 4. Open checkout.
+Expected:     Total shows 108.00 USD.
+Actual:       Total shows 120.00 USD. Assertion "total equals 108.00" failed.
+Evidence:     Run 8842, result 551203, session chapter 4, checkout.png
+Severity:     Major (proposed). Customers pay the full price.
+Frequency:    3 of 3 runs since the last build
+```
+
+## Rules
+
+- Write it so a person can read and verify each line.
+- Leave out secrets and personal data. Mask account names and emails.
+- Never invent a stack trace, a defect key, or a value you did not observe.
+- File one defect per cluster. List the other affected cases in the description.
+- Check for duplicates with `fetch_defects` first.
+- Preview the summary and description, get one yes, call `create_defect`, then read back with `fetch_defects`.
+- For a finding in an AI feature, quote the prompt and the rubric line that the answer broke.
+
 ### references/oracles-and-tours.md
 
 # Oracles and Tours
@@ -436,7 +486,7 @@ These rules apply to every agent and every skill that changes data on Katalon Tr
 ## Write policy
 
 1. Resolve the project and repository first.
-2. Preview the full mutation set in chat. List each create, update, move, link, and delete with its target.
+2. Preview the full mutation set in chat, with the target project ID and repository ID. List each create, update, move, link, and delete with its target.
 3. Ask for one confirmation for the whole set.
 4. Run the writes.
 5. Read back each changed item with a read tool and report what the platform now holds.
@@ -466,6 +516,15 @@ Other writes need a preview and a yes of their own:
 Two more rules for bulk work:
 - Before a bulk write, run the plan and validation steps first. Check names, folder paths, and duplicates against what already exists. Then write.
 - If a write fails part way, stop. Report which items changed and which did not. Do not retry blindly. Do not create a duplicate to replace a failed create. Search first.
+
+## Workspace target guard
+
+The MCP sign-in can bind to another organization or project while the browser still shows the old one. Writes then land in the wrong project with no error. Guard every session:
+
+1. Before the first write of a session, call `list_projects` and `list_repositories`. Confirm that the target project ID and repository ID are present and match the IDs resolved at the start.
+2. If either is missing, stop. Ask the user to sign in again or pick the workspace. Write nothing.
+3. Print both IDs in the preview next to the mutation set.
+4. After each write, read back with the matching find or read tool. Confirm that the item sits in the same repository.
 
 ## Execution consent
 

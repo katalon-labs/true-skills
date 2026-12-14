@@ -2,7 +2,7 @@
 
 # Katalon True Platform Plugin
 
-Plugin for Claude Code, Codex, and Cursor. It bundles 22 Katalon True Platform (formerly TestOps) testing skills. The manifests live in `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, and the standard `plugin.json`. The `skills/` and `assets/` folders are shared.
+Plugin for Claude Code, Codex, and Cursor. It bundles 24 Katalon True Platform (formerly TestOps) testing skills. The manifests live in `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, and the standard `plugin.json`. The `skills/` and `assets/` folders are shared.
 
 ## Included skills
 
@@ -22,7 +22,9 @@ Plugin for Claude Code, Codex, and Cursor. It bundles 22 Katalon True Platform (
 - `test-case-to-katalon-studio` - Generate Katalon Studio tests from cases.
 - `playwright-execute` - Run Playwright and upload Katalon reports.
 - `analyze-failures` - Triage failures and file defects.
+- `verify-fix` - Retest a shipped fix with evidence.
 - `release-analyze` - Assess release testing readiness.
+- `release-signoff` - Record the QE sign-off per environment.
 - `test-reporting` - Metrics and stakeholder reporting.
 - `test-maintenance` - Repair and evolve the regression suite.
 - `project-memory` - Load and save team conventions.
