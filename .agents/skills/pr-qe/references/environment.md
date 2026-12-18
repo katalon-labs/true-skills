@@ -52,7 +52,7 @@ Before the first scenario: the health check answers, the build reports the expec
 
 ## 4. Say what was real
 
-Every result carries a disclosure line: what ran for real and what was mocked or stubbed, such as "UI real, readiness API mocked" or "payment provider stubbed". A pass on mocked data proves the UI handles that data. It says nothing about the back end.
+Every result carries a disclosure line: what ran for real and what was mocked or stubbed, such as "UI real, orders API mocked" or "payment provider stubbed". A pass on mocked data proves the UI handles that data. It says nothing about the back end.
 
 ## 5. Clean up
 
