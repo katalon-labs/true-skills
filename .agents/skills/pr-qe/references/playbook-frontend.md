@@ -52,7 +52,7 @@ Render the same states on the base snapshot and diff the screenshots. A visual c
 
 ## 6. Critique the UI
 
-The critique is a separate pass with its own label, "UX issue". It never changes a pass or fail.
+The critique is a separate pass with its own label, "UX issue". It never changes a pass or fail on its own.
 
 - Look at every screenshot. Judge it against the Nielsen Norman Group heuristics (status visible, match with the real world, user control, consistency, error prevention, recognition over recall, minimalism, help with errors), the repo's design system, and the product's own wording rules.
 - Each issue names the element, the screenshot, the heuristic, and a concrete fix. No issue without a visible cause.
@@ -63,6 +63,6 @@ The critique is a separate pass with its own label, "UX issue". It never changes
 ## 7. What counts
 
 - **Product defect:** a state renders wrong against a sourced expectation, such as a wrong count, a missing warning, a crash, a broken keyboard path or a new axe violation.
-- **UX issue:** the state works but reads badly. Report it, never block the merge on it alone. Grade it broken (content unreadable, action unreachable, wrong data shown), ugly (readable but visibly wrong), or fragile (fine now, one realistic step from breaking, such as no limit or no fallback). A broken UX issue is a product defect.
+- **UX issue:** the state works but reads badly. Report it, never block the merge on it alone. Grade it broken (content unreadable, action unreachable, wrong data shown), ugly (readable but visibly wrong), or fragile (fine now, one realistic step from breaking, such as no limit or no fallback). A broken UX issue counts as a product defect only against a sourced expectation, such as the design system or the spec.
 - **What held up:** list the worst cases the change already handles. It shows the test was real and tells the author what not to touch.
 - **Needs confirmation:** the expectation has no source. Ask the author.

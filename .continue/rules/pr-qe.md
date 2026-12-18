@@ -27,6 +27,10 @@ Collect every pull request in the change set, then classify each file with `refe
 - Frontend: `references/playbook-frontend.md`. Render every reachable state with real components and mocked data, record it, and add a UI critique.
 - Backend: `references/playbook-backend.md`. Find every caller, diff the contract, check migrations and old clients.
 - Full flow: both playbooks, plus `references/playbook-full-flow.md` for the seam, version skew and journeys.
+- Config only: the backend playbook for the services the config reaches, plus every default and flag state.
+- Tests only: run the new tests and prove each one can fail. Docs only: no test run, with the reason in the panel.
+
+The verdict still sets the depth inside the playbook. Before you call a difference a defect, read the history of those lines; behavior a past change chose on purpose is "needs confirmation" until the author answers.
 
 Print the route and its reason per pull request in the plan.
 
@@ -78,7 +82,7 @@ _The reference material the skill points to is inlined below so this file is sel
 
 # Environment
 
-Screen and full flow scenarios need the build under review running somewhere a browser can reach. Most products that test a pull request clone and build the repo in their own sandbox, then snapshot it. A few only test a preview URL the team already deploys. This skill does both, in this order.
+Screen and full flow scenarios need the build under review running somewhere a browser can reach. Most products that test a pull request clone and build the repo in their own sandbox, then snapshot it. A few only test a preview URL the team already deploys. This skill supports both. Pick from the table below.
 
 ## 1. Pick where the build runs
 
@@ -115,9 +119,9 @@ secrets: [NPM_TOKEN, TEST_USER, TEST_PASSWORD]   # names only, never values
 
 ### Known traps in a cloud sandbox
 
-Found on the first boat.dev run, 2026-12-18. Expect the same on any vendor sandbox.
+These came up on a first cloud sandbox run. Expect them on any vendor.
 
-- **Dev-server host check.** Vite answers 403 to an unknown host. Add the sandbox domain to `server.allowedHosts`, for example `[".on.boat.dev"]`. Other dev servers have the same check under another name.
+- **Dev-server host check.** Vite answers 403 to an unknown host. Add the sandbox domain to `server.allowedHosts`, for example `[".<sandbox domain>"]`. Other dev servers have the same check under another name.
 - **Native binaries per OS.** `node_modules` copied from a Mac lacks Linux builds of rollup and esbuild. Install the Linux packages in the sandbox, or run `npm ci` there.
 - **Private registry.** Packages from a private scope need a registry token in the sandbox. Pass it as a secret name. Without one, upload the installed dependencies instead.
 - **Absolute paths.** Harness files that name the local checkout break in the sandbox. Use paths relative to the repo root.
@@ -154,7 +158,7 @@ Union three searches, because each misses what the others catch:
 2. Text search with `rg` across every repo you can read, for the route path, field name, event name and config key. Text search finds URLs, JSON keys, reflection and generated clients.
 3. Structural search with ast-grep for call shapes.
 
-Search other repositories in the organization with `gh search code --owner <org> "<symbol>"`. Check generated API clients in front ends, mobile apps, SDKs, scheduled jobs, analytics exports and other services that read the same table.
+Search other repositories in the organization with your code host's code search, for example `gh search code --owner <org> "<symbol>"`. Check generated API clients in front ends, mobile apps, SDKs, scheduled jobs, analytics exports and other services that read the same table.
 
 For each caller, record the repo, the file, how it uses the item (reads, writes, requires) and how it deploys (with this service, later, or never, such as an installed desktop app or a customer script).
 
@@ -259,7 +263,7 @@ Render the same states on the base snapshot and diff the screenshots. A visual c
 
 ## 6. Critique the UI
 
-The critique is a separate pass with its own label, "UX issue". It never changes a pass or fail.
+The critique is a separate pass with its own label, "UX issue". It never changes a pass or fail on its own.
 
 - Look at every screenshot. Judge it against the Nielsen Norman Group heuristics (status visible, match with the real world, user control, consistency, error prevention, recognition over recall, minimalism, help with errors), the repo's design system, and the product's own wording rules.
 - Each issue names the element, the screenshot, the heuristic, and a concrete fix. No issue without a visible cause.
@@ -270,7 +274,7 @@ The critique is a separate pass with its own label, "UX issue". It never changes
 ## 7. What counts
 
 - **Product defect:** a state renders wrong against a sourced expectation, such as a wrong count, a missing warning, a crash, a broken keyboard path or a new axe violation.
-- **UX issue:** the state works but reads badly. Report it, never block the merge on it alone. Grade it broken (content unreadable, action unreachable, wrong data shown), ugly (readable but visibly wrong), or fragile (fine now, one realistic step from breaking, such as no limit or no fallback). A broken UX issue is a product defect.
+- **UX issue:** the state works but reads badly. Report it, never block the merge on it alone. Grade it broken (content unreadable, action unreachable, wrong data shown), ugly (readable but visibly wrong), or fragile (fine now, one realistic step from breaking, such as no limit or no fallback). A broken UX issue counts as a product defect only against a sourced expectation, such as the design system or the spec.
 - **What held up:** list the worst cases the change already handles. It shows the test was real and tells the author what not to touch.
 - **Needs confirmation:** the expectation has no source. Ask the author.
 

@@ -14,7 +14,7 @@ Union three searches, because each misses what the others catch:
 2. Text search with `rg` across every repo you can read, for the route path, field name, event name and config key. Text search finds URLs, JSON keys, reflection and generated clients.
 3. Structural search with ast-grep for call shapes.
 
-Search other repositories in the organization with `gh search code --owner <org> "<symbol>"`. Check generated API clients in front ends, mobile apps, SDKs, scheduled jobs, analytics exports and other services that read the same table.
+Search other repositories in the organization with your code host's code search, for example `gh search code --owner <org> "<symbol>"`. Check generated API clients in front ends, mobile apps, SDKs, scheduled jobs, analytics exports and other services that read the same table.
 
 For each caller, record the repo, the file, how it uses the item (reads, writes, requires) and how it deploys (with this service, later, or never, such as an installed desktop app or a customer script).
 

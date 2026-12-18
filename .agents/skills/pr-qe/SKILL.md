@@ -29,6 +29,10 @@ Collect every pull request in the change set, then classify each file with `refe
 - Frontend: `references/playbook-frontend.md`. Render every reachable state with real components and mocked data, record it, and add a UI critique.
 - Backend: `references/playbook-backend.md`. Find every caller, diff the contract, check migrations and old clients.
 - Full flow: both playbooks, plus `references/playbook-full-flow.md` for the seam, version skew and journeys.
+- Config only: the backend playbook for the services the config reaches, plus every default and flag state.
+- Tests only: run the new tests and prove each one can fail. Docs only: no test run, with the reason in the panel.
+
+The verdict still sets the depth inside the playbook. Before you call a difference a defect, read the history of those lines; behavior a past change chose on purpose is "needs confirmation" until the author answers.
 
 Print the route and its reason per pull request in the plan.
 

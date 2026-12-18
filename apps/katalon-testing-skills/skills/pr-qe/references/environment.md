@@ -1,6 +1,6 @@
 # Environment
 
-Screen and full flow scenarios need the build under review running somewhere a browser can reach. Most products that test a pull request clone and build the repo in their own sandbox, then snapshot it. A few only test a preview URL the team already deploys. This skill does both, in this order.
+Screen and full flow scenarios need the build under review running somewhere a browser can reach. Most products that test a pull request clone and build the repo in their own sandbox, then snapshot it. A few only test a preview URL the team already deploys. This skill supports both. Pick from the table below.
 
 ## 1. Pick where the build runs
 
@@ -37,9 +37,9 @@ secrets: [NPM_TOKEN, TEST_USER, TEST_PASSWORD]   # names only, never values
 
 ### Known traps in a cloud sandbox
 
-Found on the first boat.dev run, 2026-12-18. Expect the same on any vendor sandbox.
+These came up on a first cloud sandbox run. Expect them on any vendor.
 
-- **Dev-server host check.** Vite answers 403 to an unknown host. Add the sandbox domain to `server.allowedHosts`, for example `[".on.boat.dev"]`. Other dev servers have the same check under another name.
+- **Dev-server host check.** Vite answers 403 to an unknown host. Add the sandbox domain to `server.allowedHosts`, for example `[".<sandbox domain>"]`. Other dev servers have the same check under another name.
 - **Native binaries per OS.** `node_modules` copied from a Mac lacks Linux builds of rollup and esbuild. Install the Linux packages in the sandbox, or run `npm ci` there.
 - **Private registry.** Packages from a private scope need a registry token in the sandbox. Pass it as a secret name. Without one, upload the installed dependencies instead.
 - **Absolute paths.** Harness files that name the local checkout break in the sandbox. Use paths relative to the repo root.
