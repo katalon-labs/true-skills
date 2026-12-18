@@ -14,27 +14,37 @@ Written for the automation tester and the test lead who want every pull request 
 
 Code review reads the change. This skill decides what to test, runs it on the build under review, and keeps proof. Two results matter: the bugs found, and a coverage map of which changed behaviors were proved.
 
-Read `references/scenario-selection.md` before planning and `references/runner-handoff.md` before running anything.
+Read `references/routing.md` first, then the playbook it picks, `references/scenario-selection.md` before planning, and `references/runner-handoff.md` before running anything.
 
 ## 1. Read the change
 
 1. Find the base: the pull request's target branch, or the default branch. Read the changed files and the full diff, uncommitted changes included.
 2. Record the snapshot: the head commit, plus "+ uncommitted changes" when the tree is dirty. Every result counts only for that snapshot.
-3. If `.yolo-merge/runs/<short commit>/plan.json` already exists for this snapshot, read it, fill any missing behaviors or scenarios with steps 2 and 3, and show it for consent as usual. Its format is the one in `references/runner-handoff.md`.
+3. If `.yolo-merge/runs/<short commit>/plan.json` already exists for this snapshot, read it, fill any missing behaviors or scenarios with steps 3 and 4, and show it for consent as usual. Its format is the one in `references/runner-handoff.md`.
 
-## 2. Map changes to behaviors
+## 2. Route the change
+
+Collect every pull request in the change set, then classify each file with `references/routing.md`: path rules first, a decision model only for files the rules cannot settle, and the wider route when unsure. The route picks the playbook:
+
+- Frontend: `references/playbook-frontend.md`. Render every reachable state with real components and mocked data, record it, and add a UI critique.
+- Backend: `references/playbook-backend.md`. Find every caller, diff the contract, check migrations and old clients.
+- Full flow: both playbooks, plus `references/playbook-full-flow.md` for the seam, version skew and journeys.
+
+Print the route and its reason per pull request in the plan.
+
+## 3. Map changes to behaviors
 
 List each changed hunk and the behaviors it can change for a user or a caller. Read past the hunk when the meaning lives elsewhere: a one-line import, template or config change can alter escaping, defaults or error types across a whole page. Tests that the diff adds are behaviors too: run them first. This list is the coverage map.
 
-## 3. Rate risk and pick scenarios
+## 4. Rate risk and pick scenarios
 
-Score each risk area from 0 to 1 and pick the depth, the hotspots and the scenarios with `references/scenario-selection.md`. Give every behavior at least one scenario, or "not tested" with a reason. Write the plan file.
+Score each risk area from 0 to 1 and pick the depth, the hotspots and the scenarios with `references/scenario-selection.md`. Give every behavior at least one scenario from the route's playbook, or "not tested" with a reason. Write the plan file.
 
 Show the plan and get an explicit yes before you write test files, create anything in the user's Katalon project, or start any run. The consent list is in `references/runner-handoff.md`. Writing the plan file itself needs no approval.
 
-## 4. Run the plan
+## 5. Run the plan
 
-Pick a runner per scenario with `references/runner-handoff.md`, and never block on a missing one:
+Pick where the build runs with `references/environment.md`: the team's preview, a cloud sandbox, this machine, or mocked data, and check it before the first scenario. Pick a runner per scenario with `references/runner-handoff.md`, and never block on a missing one:
 
 1. Code scenarios: the repo's own test command.
 2. Screen scenarios on a reachable build: the True Runner through the Katalon MCP (Run with AI).
@@ -43,13 +53,13 @@ Pick a runner per scenario with `references/runner-handoff.md`, and never block 
 
 Ask first, naming the target, before anything that changes shared state or sends the app outside this machine: a shared database, a staging service, a private-access tunnel, payments, emails or messages. The True Runner path runs through execute-test's Run with AI flow and its consent preview.
 
-## 5. Grade from proof
+## 6. Grade from proof
 
-A result without proof does not count. Every scenario, pass or fail, needs a machine check and saved evidence, with the minimum per runner in the proof table of `references/runner-handoff.md`. Every expected result needs a source, and every check must be able to fail.
+A result without proof does not count. Every result also says what ran for real and what was mocked, and a check that could not run is "blocked" or "not tested", never a pass. Every scenario, pass or fail, needs a machine check and saved evidence, with the minimum per runner in the proof table of `references/runner-handoff.md`. Every expected result needs a source, and every check must be able to fail.
 
-Sort every failure into product defect, test defect, environment or needs confirmation. A bug is confirmed only with a full bug card and a second failing run, except a deterministic code failure, which needs one. If you wrote the change in this session, report the evidence and ask a fresh agent or a person to grade it.
+Before you call a failure a product defect, read the history of the code involved (blame, the pull request behind it, its review). Deliberate behavior is "needs confirmation", with that pull request named. Sort every failure into product defect, test defect, environment or needs confirmation. A bug is confirmed only with a full bug card and a second failing run, except a deterministic code failure, which needs one. If you wrote the change in this session, report the evidence and ask a fresh agent or a person to grade it.
 
-## 6. Report
+## 7. Report
 
 Print the QE panel from `references/runner-handoff.md`: bugs, scenario counts, each hotspot with its results and evidence paths, and coverage by area as proved behaviors over mapped behaviors. Print a bug card for each confirmed bug. Then give the merge call:
 

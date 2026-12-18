@@ -12,27 +12,37 @@ Written for the automation tester and the test lead who want every pull request 
 
 Code review reads the change. This skill decides what to test, runs it on the build under review, and keeps proof. Two results matter: the bugs found, and a coverage map of which changed behaviors were proved.
 
-Read `references/scenario-selection.md` before planning and `references/runner-handoff.md` before running anything.
+Read `references/routing.md` first, then the playbook it picks, `references/scenario-selection.md` before planning, and `references/runner-handoff.md` before running anything.
 
 ## 1. Read the change
 
 1. Find the base: the pull request's target branch, or the default branch. Read the changed files and the full diff, uncommitted changes included.
 2. Record the snapshot: the head commit, plus "+ uncommitted changes" when the tree is dirty. Every result counts only for that snapshot.
-3. If `.yolo-merge/runs/<short commit>/plan.json` already exists for this snapshot, read it, fill any missing behaviors or scenarios with steps 2 and 3, and show it for consent as usual. Its format is the one in `references/runner-handoff.md`.
+3. If `.yolo-merge/runs/<short commit>/plan.json` already exists for this snapshot, read it, fill any missing behaviors or scenarios with steps 3 and 4, and show it for consent as usual. Its format is the one in `references/runner-handoff.md`.
 
-## 2. Map changes to behaviors
+## 2. Route the change
+
+Collect every pull request in the change set, then classify each file with `references/routing.md`: path rules first, a decision model only for files the rules cannot settle, and the wider route when unsure. The route picks the playbook:
+
+- Frontend: `references/playbook-frontend.md`. Render every reachable state with real components and mocked data, record it, and add a UI critique.
+- Backend: `references/playbook-backend.md`. Find every caller, diff the contract, check migrations and old clients.
+- Full flow: both playbooks, plus `references/playbook-full-flow.md` for the seam, version skew and journeys.
+
+Print the route and its reason per pull request in the plan.
+
+## 3. Map changes to behaviors
 
 List each changed hunk and the behaviors it can change for a user or a caller. Read past the hunk when the meaning lives elsewhere: a one-line import, template or config change can alter escaping, defaults or error types across a whole page. Tests that the diff adds are behaviors too: run them first. This list is the coverage map.
 
-## 3. Rate risk and pick scenarios
+## 4. Rate risk and pick scenarios
 
-Score each risk area from 0 to 1 and pick the depth, the hotspots and the scenarios with `references/scenario-selection.md`. Give every behavior at least one scenario, or "not tested" with a reason. Write the plan file.
+Score each risk area from 0 to 1 and pick the depth, the hotspots and the scenarios with `references/scenario-selection.md`. Give every behavior at least one scenario from the route's playbook, or "not tested" with a reason. Write the plan file.
 
 Show the plan and get an explicit yes before you write test files, create anything in the user's Katalon project, or start any run. The consent list is in `references/runner-handoff.md`. Writing the plan file itself needs no approval.
 
-## 4. Run the plan
+## 5. Run the plan
 
-Pick a runner per scenario with `references/runner-handoff.md`, and never block on a missing one:
+Pick where the build runs with `references/environment.md`: the team's preview, a cloud sandbox, this machine, or mocked data, and check it before the first scenario. Pick a runner per scenario with `references/runner-handoff.md`, and never block on a missing one:
 
 1. Code scenarios: the repo's own test command.
 2. Screen scenarios on a reachable build: the True Runner through the Katalon MCP (Run with AI).
@@ -41,13 +51,13 @@ Pick a runner per scenario with `references/runner-handoff.md`, and never block 
 
 Ask first, naming the target, before anything that changes shared state or sends the app outside this machine: a shared database, a staging service, a private-access tunnel, payments, emails or messages. The True Runner path runs through execute-test's Run with AI flow and its consent preview.
 
-## 5. Grade from proof
+## 6. Grade from proof
 
-A result without proof does not count. Every scenario, pass or fail, needs a machine check and saved evidence, with the minimum per runner in the proof table of `references/runner-handoff.md`. Every expected result needs a source, and every check must be able to fail.
+A result without proof does not count. Every result also says what ran for real and what was mocked, and a check that could not run is "blocked" or "not tested", never a pass. Every scenario, pass or fail, needs a machine check and saved evidence, with the minimum per runner in the proof table of `references/runner-handoff.md`. Every expected result needs a source, and every check must be able to fail.
 
-Sort every failure into product defect, test defect, environment or needs confirmation. A bug is confirmed only with a full bug card and a second failing run, except a deterministic code failure, which needs one. If you wrote the change in this session, report the evidence and ask a fresh agent or a person to grade it.
+Before you call a failure a product defect, read the history of the code involved (blame, the pull request behind it, its review). Deliberate behavior is "needs confirmation", with that pull request named. Sort every failure into product defect, test defect, environment or needs confirmation. A bug is confirmed only with a full bug card and a second failing run, except a deterministic code failure, which needs one. If you wrote the change in this session, report the evidence and ask a fresh agent or a person to grade it.
 
-## 6. Report
+## 7. Report
 
 Print the QE panel from `references/runner-handoff.md`: bugs, scenario counts, each hotspot with its results and evidence paths, and coverage by area as proved behaviors over mapped behaviors. Print a bug card for each confirmed bug. Then give the merge call:
 
@@ -63,6 +73,343 @@ Ask before filing any defect. For a Run with AI failure, hand the bug card to an
 
 _The reference material the skill points to is inlined below so this file is self-contained._
 
+
+### references/environment.md
+
+# Environment
+
+Screen and full flow scenarios need the build under review running somewhere a browser can reach. Most products that test a pull request clone and build the repo in their own sandbox, then snapshot it. A few only test a preview URL the team already deploys. This skill does both, in this order.
+
+## 1. Pick where the build runs
+
+| Option | Use it when | What it proves |
+|---|---|---|
+| The team's preview deployment | Every changed repo already deploys a preview per pull request | The real stack, as deployed |
+| A cloud sandbox (an Ubuntu VM with Chrome and Docker, such as boat.dev) | No preview exists, or a stack of pull requests across repos must run together | The stack as built from the pull request heads |
+| This machine | The build runs locally and the user prefers it | The same, limited by this machine |
+| Mocked data only | Nothing can build the back end | The UI only. Say so on every result |
+
+A cloud sandbox gives the build a stable HTTPS address, so Run with AI can reach it without a tunnel. Ask before you start one: it costs money and sends the code outside this machine.
+
+## 2. Describe the environment once
+
+Keep the setup in `.pr-qe/env.yml` in the repo, so every run starts the same way. Draft it from what the repo already has (devcontainer, Dockerfile, compose file, package scripts, README) and show it to the user before the first run:
+
+```yaml
+repos:                 # every repo in the change set, with the pull request head
+  - path: .
+  - repo: org/backend
+    ref: refs/pull/16880/head
+setup: npm ci && npm run build      # runs once, then the sandbox is saved
+start: npm run dev -- --host 0.0.0.0 --port 3000
+port: 3000
+health: /api/health
+seed: npm run seed:test
+sign_in: test user from the TEST_USER and TEST_PASSWORD variables
+secrets: [NPM_TOKEN, TEST_USER, TEST_PASSWORD]   # names only, never values
+```
+
+- Save the sandbox after setup and reuse it. Key the saved copy on the lock files, the setup command and the Docker files, and rebuild when any of them changes.
+- Pass secrets at run time from the user's own environment. Keep build secrets apart from run secrets. Never write a value into the plan, the snapshot, a log or a recording. Sign in with test accounts only, because recordings show whatever is on screen.
+- Private package registries need their token at setup and their domain on the sandbox's allow list.
+
+### Known traps in a cloud sandbox
+
+Found on the first boat.dev run, 2026-12-18. Expect the same on any vendor sandbox.
+
+- **Dev-server host check.** Vite answers 403 to an unknown host. Add the sandbox domain to `server.allowedHosts`, for example `[".on.boat.dev"]`. Other dev servers have the same check under another name.
+- **Native binaries per OS.** `node_modules` copied from a Mac lacks Linux builds of rollup and esbuild. Install the Linux packages in the sandbox, or run `npm ci` there.
+- **Private registry.** Packages from a private scope need a registry token in the sandbox. Pass it as a secret name. Without one, upload the installed dependencies instead.
+- **Absolute paths.** Harness files that name the local checkout break in the sandbox. Use paths relative to the repo root.
+- **Command timeouts.** Remote exec often stops a command after about 30 seconds. Start long steps in the background or raise the timeout.
+- **Stop by process id.** A name-pattern kill can also stop the shell that runs it.
+
+## 3. Check it before testing
+
+Before the first scenario: the health check answers, the build reports the expected commits, flags are set as planned, seed data exists, and sign-in works. If any check fails, every scenario is "blocked: environment not ready". Do not report those as test failures.
+
+## 4. Say what was real
+
+Every result carries a disclosure line: what ran for real and what was mocked or stubbed, such as "UI real, readiness API mocked" or "payment provider stubbed". A pass on mocked data proves the UI handles that data. It says nothing about the back end.
+
+## 5. Clean up
+
+Stop or delete every sandbox, tunnel and server the run started, and only those. Report the wall time and the cost of the run.
+
+### references/playbook-backend.md
+
+# Backend playbook
+
+Use it when the route is backend: server code, a contract, data or config changes, and no screen changes. The goal is to prove that every caller still works and that old data and old clients survive the new build.
+
+## 1. List what changed in public
+
+Derive the list from the diff itself: routes and handlers, request and response fields, DTOs, entity columns, events and messages, config keys, feature flags, exported functions, error codes and statuses.
+
+## 2. Find every caller
+
+Union three searches, because each misses what the others catch:
+
+1. Symbol references: the language server's "find references", or a code index such as SCIP or Sourcegraph.
+2. Text search with `rg` across every repo you can read, for the route path, field name, event name and config key. Text search finds URLs, JSON keys, reflection and generated clients.
+3. Structural search with ast-grep for call shapes.
+
+Search other repositories in the organization with `gh search code --owner <org> "<symbol>"`. Check generated API clients in front ends, mobile apps, SDKs, scheduled jobs, analytics exports and other services that read the same table.
+
+For each caller, record the repo, the file, how it uses the item (reads, writes, requires) and how it deploys (with this service, later, or never, such as an installed desktop app or a customer script).
+
+## 3. Diff the contract
+
+Run the tool for the schema the repo has: `oasdiff breaking` for OpenAPI, `buf breaking` for Protobuf, `graphql-inspector diff` for GraphQL, the schema registry's compatibility check for events. With no schema, compare the base and head responses of the same request.
+
+Breaking by hand when no tool applies:
+
+- removing or renaming a field, changing its type, or making an optional field required
+- tightening validation, or changing an error code, a status, a default, ordering or page size
+- adding an enum value that an old client maps to an error instead of a default
+- changing auth scope, or adding a required header
+
+## 4. Probe serialization
+
+Send each changed endpoint an old payload from a test fixture or a previous release, an unknown extra field, a missing optional field, null and absent for each new field, and a new enum value. Check what an old client sees from the new response: Jackson `FAIL_ON_UNKNOWN_PROPERTIES`, Kotlin non-null fields, Pydantic `extra=forbid`, TypeScript clients that switch on an enum.
+
+## 5. Check the data
+
+For each migration:
+
+- New columns are nullable or have a default, so existing rows stay valid.
+- Lock level and table size: a large table needs an online change (concurrent index, `gh-ost`, `pgroll`, or the database's online option).
+- The rollback block exists and runs: apply, roll back, apply again on a throwaway database (Testcontainers).
+- Expand and contract: add, dual-write, backfill, switch reads, then drop in a later release. A drop or rename in the same release as the code that stops using it is a risk.
+- When two repositories touch the same table or entity, compare names, types, lengths and nullability on both sides.
+
+Run squawk or the equivalent linter on SQL migrations when it fits the database.
+
+## 6. Run old and new side by side
+
+When the build can run locally, start base and head on the same seeded data, send the same requests, and diff status, headers and body. Use two base instances to learn the noise (timestamps, ids), the way Diffy does. Any difference outside the coverage map is a finding.
+
+## 7. Flags, failures and order
+
+- Flag off must behave like the base. Flag on must behave like the spec. Check the default and the kill switch.
+- Dependencies that fail: time out the model call, the queue, the downstream service. The change must degrade the way its spec says.
+- Deploy order: write down what happens if this service ships before or after each consumer, and which order is safe.
+
+## 8. Tests that touch the change
+
+Run the tests that reach the changed code (related-test selection or the module's tests). Then judge their strength: mutate the changed lines (PIT, Stryker, mutmut) and report surviving mutants as weak spots in the tests. They are never product defects. Check negative paths: unauthorized, wrong tenant id on any new id-taking route, oversized body, duplicate concurrent request.
+
+## Output
+
+A caller table (change, caller, use, breaks an old client?, proof), the contract verdict, the migration verdict, and the side-by-side diff, each with its command and saved output.
+
+### references/playbook-frontend.md
+
+# Frontend playbook
+
+Use it when the route is frontend: the change alters what a user sees or does, and no request, response or stored field changes. The goal is to render every state the change can reach, with real components and mocked data, and to prove each state with a check, a screenshot and a recording.
+
+## 1. Find the unit to render
+
+- Follow the imports of each changed file up to the page or route that renders it. Test that page, not the component alone, when the page is reachable.
+- If the repo has Storybook and the changed component has stories, run those stories first, then add stories for the states below.
+- If neither the page nor a story can run on this machine, build a throwaway harness page that mounts the real components with the providers the repo's own tests use (theme, i18n, router, query client). Never copy the component.
+
+## 2. List every rendered value
+
+Before you build fixtures, list every value the changed UI renders, with its source, type, limit and whether it is optional. Include the values people forget: counts in headers, plural labels, badge and status text, timestamps, tooltips, button labels that come from data, and the length of each list. Take limits from the validation schema, the database column, the API contract or the form's `maxLength`. When the front end and the back end disagree on a limit, that is a finding. When no limit exists, record "no limit found".
+
+## 3. Mock the data per state
+
+Force each state at the network or query layer, never by editing the component: Playwright `page.route` and `route.fulfill`, MSW handlers, or a seeded query cache. One handler set per state:
+
+| Axis | States |
+|---|---|
+| Data size | empty, one item, many (a full page and more), very many (500+ rows) |
+| Timing | loading that never ends, slow (3 s), fast |
+| Errors | 500, 401 or 403, 404, timeout, a dependency that is down (such as a model call) |
+| Shape | null fields, missing optional fields, an unknown enum value, a field with the wrong type |
+| Text | 200 characters with no spaces, 80 with spaces, emoji, right-to-left text, pseudo-localized strings (30 to 40% longer), leading and trailing spaces |
+| Role | viewer, editor, admin, a flag on and off |
+
+Write the fixture for each state into the plan, with its source: the type in the API client, the OpenAPI file, the i18n file, or the spec.
+
+Worst-case values must be plausible or schema-backed. Use a real naming pattern (a hyphenated surname, a long company email, a one-letter name) or the longest value the back end accepts. Random strings and 5,000-character names prove nothing, and the author will rightly ignore them. Spread the failures across the first rows of a list, the way real data mixes them. Check the counts of exactly 0 and 1 too: "1 members" ships more often than overflow does.
+
+Keep the worst-case fixture after the run. It is the regression test for the next change to the component.
+
+## 4. Drive it and record
+
+Record a video of the whole session and save a screenshot per state. For each state:
+
+- **Machine check:** assert on page text, the accessibility tree (Playwright aria snapshot) or a count, such as "3 warnings" when the fixture has 3.
+- **Console and network:** fail on `console.error`, unhandled rejections, failed requests and React key warnings.
+- **Layout:** check clipped text (`scrollWidth > clientWidth` on labels without an ellipsis or tooltip), overlap, horizontal scroll, and layout shift between loading and loaded.
+- **Context matrix:** the component's real container width first (a card in a three-column grid is not a full page), then 1440, 768 and 375; dark mode if the app has one; reduced motion; 200% zoom on the changed region.
+- **Layout shift:** load on a slow network (Slow 4G) with the cache off and the CPU slowed, at a phone and a desktop width. Record each shift with the elements that moved. Check shifts after interaction too: a validation message that pushes the submit button, a label that resizes its button, a count going from 9 to 10. Movement the user asked for, at the moment they asked, is not a shift.
+- **Keyboard:** Tab through the changed region and record `document.activeElement` at each stop. The order follows the visual order, focus is visible, Esc closes what opened and returns focus, Enter and Space activate.
+- **Accessibility:** run axe (`wcag2a`, `wcag2aa`, `wcag21aa`) after each state. Report only violations that are new compared with the base snapshot.
+- **Interaction:** hover every tooltip, double-click every submit, toggle fast, reload in the middle of the flow, go offline.
+
+For stable screenshots, disable animations, hide the caret, freeze the clock, fix the locale and time zone, and wait for fonts.
+
+## 5. Compare with the base
+
+Render the same states on the base snapshot and diff the screenshots. A visual change outside the behaviors in the coverage map is a finding. A change inside it is expected, but still needs its machine check.
+
+## 6. Critique the UI
+
+The critique is a separate pass with its own label, "UX issue". It never changes a pass or fail.
+
+- Look at every screenshot. Judge it against the Nielsen Norman Group heuristics (status visible, match with the real world, user control, consistency, error prevention, recognition over recall, minimalism, help with errors), the repo's design system, and the product's own wording rules.
+- Each issue names the element, the screenshot, the heuristic, and a concrete fix. No issue without a visible cause.
+- Run the critique twice and keep only issues that appear both times. Keep at most 10, ordered by user impact.
+- Name the cause with the symptom. Common pairs: text runs past its box because a flex or grid child keeps `min-width: auto`; a trailing action is pushed off the row because the middle content does not shrink; truncated text has no tooltip or other way to read it; numbers jitter because they use proportional figures; "1 members" comes from a hardcoded plural.
+- Check the code too: icon buttons have an accessible name, inputs have labels, no `outline: none` without a replacement focus style, colors come from tokens, copy comes from i18n.
+
+## 7. What counts
+
+- **Product defect:** a state renders wrong against a sourced expectation, such as a wrong count, a missing warning, a crash, a broken keyboard path or a new axe violation.
+- **UX issue:** the state works but reads badly. Report it, never block the merge on it alone. Grade it broken (content unreadable, action unreachable, wrong data shown), ugly (readable but visibly wrong), or fragile (fine now, one realistic step from breaking, such as no limit or no fallback). A broken UX issue is a product defect.
+- **What held up:** list the worst cases the change already handles. It shows the test was real and tells the author what not to touch.
+- **Needs confirmation:** the expectation has no source. Ask the author.
+
+### references/playbook-full-flow.md
+
+# Full flow playbook
+
+Use it when the change set has a frontend part and a backend, contract or data part, in one pull request or across several. Run the backend playbook and the frontend playbook, then the checks in this file, which cover the seam between them and the journey through both.
+
+## 1. Assemble the stack
+
+List every pull request in the set as repo, number, head commit and merge state. Order them by dependency: data, then backend, then contract and clients, then frontend. Note which are merged already, and which are drafts.
+
+## 2. Check the seam first
+
+A failing journey should never be the first sign of a contract mismatch.
+
+- Compare the backend's response schema with what the frontend reads: generated client types compile against the new schema, and every field the frontend reads exists, with the same name, type and nullability.
+- When two backends share data (a writer and a reader of the same column or message), compare both sides field by field.
+- Record each mismatch with the field name and both file locations.
+
+## 3. Pick the environment
+
+Pick the cheapest one that runs the whole stack under review, and say which one in the plan:
+
+| Situation | Environment |
+|---|---|
+| Preview deployments exist for every changed repo | Point the frontend preview at the backend preview |
+| Only the frontend has a preview | Frontend preview against staging, plus the frontend playbook's mocked states for the new backend fields |
+| Everything builds locally | Local build, and a tunnel when a hosted runner must reach it (ask first) |
+| Nothing deploys | Frontend with mocks shaped exactly like the new contract, backend side by side, and the journey marked not tested |
+
+Before any test, verify the environment: health endpoints answer, the build info shows the expected commits, flags are set, seed data exists and sign-in works. If any check fails, report "environment not ready" and stop. Do not report those failures as test failures.
+
+## 4. Version skew
+
+Ship order is rarely atomic. Run a short smoke journey in each cell you can build:
+
+| Frontend | Backend | What it shows |
+|---|---|---|
+| old | old | the baseline |
+| new | old | what users see if the frontend ships first |
+| old | new | what users see if the backend ships first, and what installed clients see |
+| new | new | the release |
+
+A cell that breaks sets the merge and deploy order, and the flag that must gate it.
+
+## 5. Journeys
+
+- Pick journeys from the diff: changed routes, handlers, components and flags, mapped to user journeys through route names, page titles, test ids and API paths. Add the nearest existing end-to-end test for each.
+- Seed data per run: a tenant, users per role, and records at the sizes the journey needs. Keep each run's data apart so parallel runs do not collide.
+- Drive the core path with a scripted run (Playwright, Run with AI, or the Desktop Runner) and explore variants around it with an agent.
+- After each write in the screen, read the record back through the API or the database and compare. Check side effects the diff touches: audit log, events, emails, cache.
+- Every step keeps a screenshot, the URL, console errors and failed requests.
+
+## 6. Find the layer
+
+When a journey fails, rerun once, then locate the layer before you file anything:
+
+1. Replay the failing request alone against the backend. A wrong response is a backend defect.
+2. Render the page with that exact response mocked. A wrong render is a frontend defect.
+3. Run the same step on the base environment. A failure there is pre-existing.
+
+## 7. Report
+
+Add to the QE panel:
+
+- the stack and its merge and deploy order
+- the seam verdict (fields matched, mismatches)
+- the skew matrix with a result per cell
+- the journeys run, each with its video
+- a gap list: journeys not run and why, such as no seed data, a third-party service, or an installed client
+
+### references/routing.md
+
+# Routing
+
+Route the change before you plan. The route picks the playbook, and the playbook picks the scenarios and the runner.
+
+## Gather the change set
+
+One feature often spans several pull requests. Before you classify, collect the whole set:
+
+- Pull requests that name the same issue key, branch prefix or tracking issue.
+- Links in the pull request body or its thread ("base off", "depends on", "stacked on").
+- A shared contract: a changed OpenAPI file, DTO, entity column or message schema that another repository reads.
+
+Test the set as one change. A front end tested against the old back end proves nothing about the release.
+
+## Classify each file by rules first
+
+Rules are fast and never wrong about what they cover. Use them before any model call. Drop generated, vendored and lock files first (`*.lock`, `dist/`, snapshots, files marked `linguist-generated`). A repo can override the table in `.pr-qe/routes.yml`.
+
+| Lane | Path and content rules |
+|---|---|
+| frontend | `*.tsx`, `*.jsx`, `*.vue`, `*.svelte`, `*.css`, `*.scss`, `*.html` templates, i18n files, `frontend/`, `webapp*/`, `ui/`, `components/`, `pages/` |
+| backend | `*.java`, `*.kt`, `*.go`, `*.py`, `*.rs`, `*.cs` server code, `services/`, `src/main/`, controllers, services, repositories |
+| contract | `openapi.*`, `*.proto`, `*.graphql`, generated API clients, DTOs and response models, event or message schemas |
+| data | migrations (`liquibase`, `flyway`, `alembic`, `db/migrate`, `*.sql`), entity and model classes with column changes |
+| config | feature flags, `application.*`, environment files, Helm, Terraform, CI |
+| test only | files under `test/`, `tests/`, `__tests__/`, `*.test.*`, `*.spec.*` |
+| docs only | `*.md`, `docs/` |
+
+A file can carry two lanes, such as a typed API client in the front end (frontend and contract).
+
+## Ask the decision model only for what rules cannot settle
+
+Send one short call per unclear file, with the hunk and these questions:
+
+1. Does this hunk change what a user sees or does on a screen? (yes, no)
+2. Does it change a request, response, stored field or message that another service or client reads? (yes, no)
+3. Does it change data that already exists, such as a column, a default or a migration? (yes, no)
+4. Is it behavior-neutral: rename, formatting, logging, comments, tests only? (yes, no)
+
+Send the file list, the pull request title and the first part of its body, and the hunks of the unclear files only. Ask for typed output: `{route, confidence, reasons, seam_files, needs_human}`.
+
+- If the model cannot answer, or its confidence is under 0.7, take the wider lane: treat the file as both frontend and backend.
+- If the rules and the model disagree, take the wider route. A wrong full flow costs minutes. A wrong frontend-only route misses the bug.
+- Cache the answer by the hash of the file list, so a new push with the same files skips the call.
+- Log every route with its rule hits, model answer and the tester's later "right or wrong". That log tunes the rules.
+
+## Check the reach of a backend-only change
+
+Search the frontend code and the other repositories for each changed route path, field and event name. A hit makes the change full flow. Record a miss as evidence in the plan.
+
+## Pick the route
+
+| Lanes in the change set | Route |
+|---|---|
+| frontend only, no contract | Frontend playbook |
+| backend, contract or data only, no frontend | Backend playbook |
+| frontend plus any of backend, contract or data | Full flow playbook, which runs both playbooks and adds the seam checks |
+| test only | Run the new tests, prove each can fail, check what they claim to cover |
+| docs only, or behavior-neutral by every answer | No test run. Say so in the panel, with the reason |
+| config | Backend playbook for the services the config reaches, plus a check of every default and flag state |
+
+Risk modifiers do not change the route. Size, files touched, and sensitive areas (auth, payments, permissions, migrations) change the depth inside it. The verdict from risk scoring sets that depth. A frontend-only change with a high risk score gets the full state matrix; a low one gets the changed states only.
+
+Print the route and its reason in the plan, one line per pull request, so a reviewer can correct it before anything runs.
 
 ### references/runner-handoff.md
 
