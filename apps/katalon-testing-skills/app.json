@@ -17,7 +17,7 @@
     "developer-tools"
   ],
   "highlights": [
-    "24 lifecycle skills - plan, design, manage, review, execute, and maintain - the agent selects by intent",
+    "25 lifecycle skills - plan, design, manage, review, execute, and maintain - the agent selects by intent",
     "Operates your real Katalon True Platform workspace through the Katalon MCP, not a mock",
     "Turn a requirement into linked manual cases, then run them with Run-with-AI",
     "Convert manual cases to Playwright TypeScript or Katalon Studio Groovy",
@@ -52,6 +52,7 @@
     "skills/test-case-to-playwright",
     "skills/test-case-to-katalon-studio",
     "skills/playwright-execute",
+    "skills/pr-qe",
     "skills/analyze-failures",
     "skills/verify-fix",
     "skills/release-analyze",

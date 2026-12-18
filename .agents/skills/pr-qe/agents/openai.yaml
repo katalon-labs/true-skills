@@ -1,0 +1,11 @@
+interface:
+  display_name: "Katalon PR QE"
+  short_description: "Test a pull request by risk"
+  default_prompt: "Use $pr-qe to test this branch before it merges and show me the bugs and coverage with proof."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "katalon-prod-mcp"
+      description: "Katalon True Platform MCP server"
+      transport: "streamable_http"
+      url: "https://platform.katalon.io/mcp"

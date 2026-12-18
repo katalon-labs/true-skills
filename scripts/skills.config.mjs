@@ -29,7 +29,7 @@ export const SKILL_VERSION = "0.7.0";
 export const MCP_CONTRACT = "katalon-docs-2026-10";
 
 // Description contract (AC-3). Lengths count characters of the parsed description.
-export const DESCRIPTION_LIMITS = { min: 250, max: 600, total: 10000 };
+export const DESCRIPTION_LIMITS = { min: 250, max: 600, total: 10300 };
 
 // SKILL.md size limits. Lines are a hard cap; tokens are estimated as characters / 4.
 export const SKILL_LIMITS = { maxLines: 500, warnTokens: 4500, maxTokens: 6000 };
@@ -81,6 +81,12 @@ export const INTERFACE = {
     short: "Run Katalon cases or suites",
     prompt: "Run this Katalon test suite with AI and report the result.",
     roles: ["manual tester"],
+  },
+  "pr-qe": {
+    title: "Katalon PR QE",
+    short: "Test a pull request by risk",
+    prompt: "Test this branch before it merges and show me the bugs and coverage with proof.",
+    roles: ["automation tester", "test lead"],
   },
   "upload-report": {
     title: "Katalon Upload Report",
@@ -203,6 +209,7 @@ export const ORDER = [
   "test-case-to-playwright",
   "test-case-to-katalon-studio",
   "playwright-execute",
+  "pr-qe",
   "analyze-failures",
   "verify-fix",
   "release-analyze",
